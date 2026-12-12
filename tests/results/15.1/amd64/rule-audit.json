@@ -1,0 +1,134 @@
+{
+  "release": "15.1",
+  "arch": "amd64",
+  "source": "/usr/src of 15.1-RELEASE-p8 (os_reldate 1501000)",
+  "catalog_version": "2026.12.0",
+  "audited": "2026-12-12",
+  "source_sha256": {
+    "sys/kern/kern_descrip.c": "cddec86bd4f6befd4a43088171e4ade44e9e5134d44442767b743936568bc04b",
+    "sys/kern/kern_mbuf.c": "59171a74dadebc633b8ac6f47b54778834ac61953b851dcf4b57d2c779fd3eb5",
+    "sys/kern/subr_param.c": "e308e5ad734bf4ed3be52ceff20f93e768cdd85a32279bcff529ff525232621d",
+    "sys/kern/uipc_sockbuf.c": "5ae87a067995dea7e7f81df12047ea1d6b335ef554b2a7d1a6bdc1fb09cb3371",
+    "sys/kern/uipc_socket.c": "1ad262234ab547ea2572a7a87f00abf30cf1640a03d8316aae1fbe9ae07a8c50",
+    "sys/netinet/tcp_input.c": "c7df3743ccd23f857a1d01164f9bf8073a59a693e27b014c35a5e8032ad43efd",
+    "sys/netinet/tcp_output.c": "a647b3d174457c641e6ee533753f7d8c61c3f33ce64533ea08d1db0effc0533a",
+    "sys/netinet/tcp_subr.c": "1031ebd03ed15ea88a5e008660839c9a2eb8f29544c8e950570b0329d7e5a067"
+  },
+  "rules": [
+    {
+      "id": "fd.maxfiles",
+      "keys": [
+        "kern.maxfiles"
+      ],
+      "phase": "runtime",
+      "files": [
+        "sys/kern/kern_descrip.c",
+        "sys/kern/subr_param.c"
+      ],
+      "functions": {
+        "init_param2": 274
+      },
+      "finding": "CTLFLAG_RWTUN|CTLFLAG_NOFETCH int; boot value clamped to 64 per MB of RAM",
+      "result": "verified"
+    },
+    {
+      "id": "fd.maxfilesperproc",
+      "keys": [
+        "kern.maxfilesperproc"
+      ],
+      "phase": "runtime",
+      "files": [
+        "sys/kern/kern_descrip.c",
+        "sys/kern/subr_param.c"
+      ],
+      "functions": {
+        "init_param2": 274
+      },
+      "finding": "CTLFLAG_RWTUN|CTLFLAG_NOFETCH int; boot default maxfiles/10*9",
+      "result": "verified"
+    },
+    {
+      "id": "sockets.maxsockets",
+      "keys": [
+        "kern.ipc.maxsockets"
+      ],
+      "phase": "runtime",
+      "files": [
+        "sys/kern/uipc_socket.c"
+      ],
+      "functions": {
+        "sysctl_maxsockets": 767,
+        "init_maxsockets": 754
+      },
+      "finding": "increase only, at most kern.maxfiles",
+      "result": "verified"
+    },
+    {
+      "id": "sockets.soacceptqueue",
+      "keys": [
+        "kern.ipc.soacceptqueue"
+      ],
+      "phase": "runtime",
+      "files": [
+        "sys/kern/uipc_socket.c"
+      ],
+      "functions": {
+        "sysctl_somaxconn": 250
+      },
+      "finding": "u_int 1..UINT_MAX/3, CTLFLAG_VNET, not a tunable",
+      "result": "verified"
+    },
+    {
+      "id": "mbuf.nmbclusters",
+      "keys": [
+        "kern.ipc.nmbclusters",
+        "kern.ipc.nmbufs"
+      ],
+      "phase": "runtime",
+      "files": [
+        "sys/kern/kern_mbuf.c"
+      ],
+      "functions": {
+        "sysctl_nmbclusters": 207,
+        "sysctl_nmbufs": 296,
+        "tunable_mbinit": 153
+      },
+      "finding": "increase only; clusters refused while nmbufs < sum of current cluster pools",
+      "result": "verified"
+    },
+    {
+      "id": "tcp.tcbhashsize",
+      "keys": [
+        "net.inet.tcp.tcbhashsize"
+      ],
+      "phase": "loader",
+      "files": [
+        "sys/netinet/tcp_subr.c"
+      ],
+      "functions": {
+        "tcp_init": 1477
+      },
+      "finding": "CTLFLAG_RDTUN; non-power of two clipped down, minimum 16",
+      "result": "verified"
+    },
+    {
+      "id": "tcp.sockbuf_max",
+      "keys": [
+        "net.inet.tcp.sendbuf_max",
+        "net.inet.tcp.recvbuf_max",
+        "kern.ipc.maxsockbuf"
+      ],
+      "phase": "runtime",
+      "files": [
+        "sys/netinet/tcp_output.c",
+        "sys/netinet/tcp_input.c",
+        "sys/kern/uipc_sockbuf.c"
+      ],
+      "functions": {
+        "sysctl_handle_sb_max": 624
+      },
+      "finding": "ceilings CTLFLAG_VNET|CTLFLAG_RW int; maxsockbuf u_long >= MSIZE+MCLBYTES",
+      "result": "verified"
+    }
+  ]
+}

@@ -37,10 +37,12 @@ with the reason, the evidence, the phase and the risk of each.
 Inventories come from [go-freebsd-hw](https://github.com/zombocoder/go-freebsd-hw);
 kernel capabilities from [go-freebsd-sysctl](https://github.com/zombocoder/go-freebsd-sysctl).
 
-> **Status:** milestone 1 of the [plan](FEATURES.md): budgets, rules,
-> plans and explanations. Every built-in rule is still `unverified`, so
-> plans recommend and change nothing. Export to `loader.conf` /
-> `sysctl.conf` and guarded apply follow.
+> **Status:** milestone 2 of the [plan](FEATURES.md): budgets, rules,
+> plans, explanations, `loader.conf` / `sysctl.conf` export and YAML
+> profiles. Seven setting rules are verified against the FreeBSD 14.5 and
+> 15.1 kernel source ([audit](docs/rule-audit.md)); on other releases
+> they only recommend. The library never applies anything yet: guarded
+> apply of runtime settings follows in milestone 3.
 
 ## Requirements
 
@@ -91,6 +93,27 @@ for _, s := range plan.Settings {
 A plan that does not fit the machine is returned with `Feasible: false`
 and the reasons in `Issues` (for example `memory-overcommit` when the high
 case exceeds RAM).
+
+### Export and the command line
+
+`Export` renders the `change` settings of a plan for a boot file: runtime
+settings for `sysctl.conf(5)`, loader tunables for `loader.conf(5)`, in
+the order the kernel needs. `ExportOptions.IncludeRecommended` adds the
+recommendations as commented lines to enable one by one. Only integers
+with validated names are written, so a plan cannot inject lines.
+
+```sh
+tuningctl capture --output caps.json                 # on the target, read-only
+hwctl discover --json --output hw.json               # go-freebsd-hw
+tuningctl calculate --profile workload.yaml --hardware hw.json \
+    --capabilities caps.json --output plan.json
+tuningctl explain --plan plan.json
+tuningctl export --plan plan.json --format sysctl.conf --recommended
+tuningctl export --plan plan.json --format loader.conf
+```
+
+Profiles may be JSON or YAML ([example](testdata/workload-api-gateway.yaml));
+`ParseProfile` rejects unknown fields and duplicate keys.
 
 ## What a plan contains
 

@@ -25,10 +25,14 @@ type RuleMeta struct {
 	Keys         []string     `json:"keys,omitempty"`       // sysctls the rule reads or proposes
 	DependsOn    []string     `json:"depends_on,omitempty"` // rules whose settings it reads
 	Verification Verification `json:"verification"`
-	MinOSRelDate int64        `json:"min_os_reldate,omitempty"` // inclusive; 0 = any
-	MaxOSRelDate int64        `json:"max_os_reldate,omitempty"` // inclusive; 0 = any
-	Risk         Risk         `json:"risk"`
-	References   []string     `json:"references,omitempty"` // source files and manual pages
+	// VerifiedReleases lists the releases ("15.1") whose kernel source the
+	// rule was checked against. On any other release a Verified rule only
+	// recommends.
+	VerifiedReleases []string `json:"verified_releases,omitempty"`
+	MinOSRelDate     int64    `json:"min_os_reldate,omitempty"` // inclusive; 0 = any
+	MaxOSRelDate     int64    `json:"max_os_reldate,omitempty"` // inclusive; 0 = any
+	Risk             Risk     `json:"risk"`
+	References       []string `json:"references,omitempty"` // source files and manual pages
 }
 
 // Rule turns a budget into proposals. Evaluate must be deterministic and
@@ -91,6 +95,9 @@ func NewCatalog(version string, rules ...Rule) (*Catalog, error) {
 		if m.Verification != Verified && m.Verification != Unverified {
 			return nil, fmt.Errorf("%w: rule %q: verification %q", ErrInvalid, m.ID, m.Verification)
 		}
+		if m.Verification == Verified && len(m.VerifiedReleases) == 0 {
+			return nil, fmt.Errorf("%w: rule %q is verified for no release", ErrInvalid, m.ID)
+		}
 		byID[m.ID] = r
 	}
 	indeg := map[string]int{}
@@ -134,6 +141,28 @@ func NewCatalog(version string, rules ...Rule) (*Catalog, error) {
 		return nil, fmt.Errorf("%w: dependency cycle among rules %s", ErrInvalid, strings.Join(stuck, ", "))
 	}
 	return c, nil
+}
+
+// releaseOf returns "major.minor" for an os_reldate such as 1501000.
+func releaseOf(reldate int64) string {
+	if reldate <= 0 {
+		return ""
+	}
+	return fmt.Sprintf("%d.%d", reldate/100000, reldate%100000/1000)
+}
+
+// verifiedFor reports whether a rule was verified for the target release.
+func verifiedFor(m RuleMeta, reldate int64) bool {
+	if m.Verification != Verified {
+		return false
+	}
+	rel := releaseOf(reldate)
+	for _, r := range m.VerifiedReleases {
+		if r == rel {
+			return true
+		}
+	}
+	return false
 }
 
 // Version returns the catalog version that plans record.

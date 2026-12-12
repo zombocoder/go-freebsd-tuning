@@ -30,6 +30,42 @@
         "int": 4085217
       }
     },
+    "kern.ipc.nmbjumbo16": {
+      "kind": "int",
+      "writable": true,
+      "tunable": true,
+      "value": {
+        "kind": "int",
+        "int": 340434
+      }
+    },
+    "kern.ipc.nmbjumbo9": {
+      "kind": "int",
+      "writable": true,
+      "tunable": true,
+      "value": {
+        "kind": "int",
+        "int": 605217
+      }
+    },
+    "kern.ipc.nmbjumbop": {
+      "kind": "int",
+      "writable": true,
+      "tunable": true,
+      "value": {
+        "kind": "int",
+        "int": 2042608
+      }
+    },
+    "kern.ipc.nmbufs": {
+      "kind": "int",
+      "writable": true,
+      "tunable": true,
+      "value": {
+        "kind": "int",
+        "int": 26145388
+      }
+    },
     "kern.ipc.soacceptqueue": {
       "kind": "uint",
       "writable": true,

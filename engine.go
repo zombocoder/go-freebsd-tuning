@@ -201,9 +201,14 @@ func (e *Engine) Calculate(ctx context.Context, p Profile) (Plan, error) {
 			is.RuleID = m.ID
 			plan.Issues = append(plan.Issues, is)
 		}
+		verified := verifiedFor(m, p.Target.OSRelDate)
+		if m.Verification == Verified && !verified && len(res.Settings) > 0 {
+			plan.Issues = append(plan.Issues, Issue{Severity: SeverityInfo, Code: "not-verified-for-release", RuleID: m.ID,
+				Message: fmt.Sprintf("rule verified for FreeBSD %s, target is %q: recommended only", strings.Join(m.VerifiedReleases, ", "), releaseOf(p.Target.OSRelDate))})
+		}
 		for _, s := range res.Settings {
 			s.RuleID = m.ID
-			e.gate(&s, m, p, &plan)
+			e.gate(&s, m, verified, p, &plan)
 			if i, dup := owner[s.Key]; dup {
 				prev := &plan.Settings[i]
 				if prev.After.Equal(s.After) {
@@ -229,7 +234,7 @@ func (e *Engine) Calculate(ctx context.Context, p Profile) (Plan, error) {
 				plan.Issues = append(plan.Issues, Issue{Severity: SeverityInfo, Code: "protected-interface", Path: ic.Interface, RuleID: m.ID, Message: "change to a protected interface dropped: " + ic.Change})
 				continue
 			}
-			if ic.Status == StatusChange && m.Verification != Verified {
+			if ic.Status == StatusChange && !verified {
 				ic.Status = StatusRecommend
 			}
 			plan.InterfaceChanges = append(plan.InterfaceChanges, ic)
@@ -245,12 +250,11 @@ func (e *Engine) Calculate(ctx context.Context, p Profile) (Plan, error) {
 		}
 	}
 
+	// By phase; within a phase in rule dependency order, which is the
+	// order the kernel needs (kern.maxfiles before kern.ipc.maxsockets,
+	// kern.ipc.nmbufs before kern.ipc.nmbclusters).
 	sort.SliceStable(plan.Settings, func(i, j int) bool {
-		a, b := plan.Settings[i], plan.Settings[j]
-		if phaseOrder[a.Phase] != phaseOrder[b.Phase] {
-			return phaseOrder[a.Phase] < phaseOrder[b.Phase]
-		}
-		return a.Key < b.Key
+		return phaseOrder[plan.Settings[i].Phase] < phaseOrder[plan.Settings[j].Phase]
 	})
 	sort.SliceStable(plan.Issues, func(i, j int) bool {
 		a, b := plan.Issues[i], plan.Issues[j]
@@ -284,12 +288,12 @@ func (e *Engine) Calculate(ctx context.Context, p Profile) (Plan, error) {
 // gate turns a proposed change into a recommendation when the rule is
 // unverified, too risky for the constraints, or needs a reboot the
 // operator does not allow.
-func (e *Engine) gate(s *Setting, m RuleMeta, p Profile, plan *Plan) {
+func (e *Engine) gate(s *Setting, m RuleMeta, verified bool, p Profile, plan *Plan) {
 	if s.Status != StatusChange {
 		return
 	}
 	switch {
-	case m.Verification != Verified:
+	case !verified:
 		s.Status = StatusRecommend
 	case s.Risk.rank() > p.Constraints.MaxRisk.rank():
 		s.Status = StatusRecommend

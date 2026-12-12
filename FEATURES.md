@@ -9,10 +9,10 @@ handler, range and phase are checked for each supported release.
 | TUN-01 inventory, target capabilities, workload; offline planning | `Profile`, `Capabilities`, `Capture` | M1 done |
 | TUN-02 workload inputs | `Workload` (zero = unknown) | M1 done |
 | TUN-03 budgets with assumptions and uncertainty | `ResourceBudget`, `Estimate`, `Assumption` | M1 done |
-| TUN-04 versioned rules, dependencies, capability predicates, conflicts | `Catalog`, `Rule`, engine | M1 done; rules unverified |
+| TUN-04 versioned rules, dependencies, capability predicates, conflicts | `Catalog`, `Rule`, engine | M2 done: 7 rules verified for 14.5 and 15.1 ([audit](docs/rule-audit.md)) |
 | TUN-05 phases | `Phase` from kernel flags | M1 done (runtime, loader); pre-driver adapters later |
 | TUN-06 plan with reason, evidence, risk, phase, reversibility, reboot | `Plan`, `Setting`, `Explain` | M1 done |
-| TUN-07 deterministic JSON; safe loader/sysctl export | plan ID, golden tests | JSON done; export M2 (YAML with the CLI) |
+| TUN-07 deterministic JSON; safe loader/sysctl export | plan ID, golden tests, `Export`, `ParseProfile` | M2 done |
 | TUN-08 diff, dry run, authorized apply, verification | — | M3 (runtime sysctl only) |
 | TUN-09 benchmark import and comparison | — | M3 |
 | TUN-10 HA sizing, local profile, management access | `ha.sizing`, `mgmt.access` | M1 advice; pair checks M3 |

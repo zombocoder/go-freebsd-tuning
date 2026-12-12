@@ -38,13 +38,19 @@ The ZFS ARC shrinks under pressure, so only `c_min` is committed; when
 A `Rule` returns proposals; the engine then:
 
 1. skips rules outside their `MinOSRelDate`..`MaxOSRelDate`;
-2. downgrades `change` to `recommend` for unverified rules, risk above
+2. downgrades `change` to `recommend` for rules not verified for the
+   target release (`RuleMeta.VerifiedReleases`), risk above
    `Constraints.MaxRisk` (default low) and loader changes without
    `AllowReboot`;
 3. reports two different values for one key as a conflict and applies
    neither;
 4. drops interface changes to protected interfaces;
-5. sorts settings by phase and key, issues by severity.
+5. sorts settings by phase and, within a phase, in rule dependency order
+   (the order the kernel accepts them); issues by severity.
+
+`Export` renders the settings of one phase for its boot file
+(`sysctl.conf` for runtime, `loader.conf` for loader) and is the only
+place plan text becomes file text.
 
 The phase comes from the kernel's flags: writable means runtime,
 read-only but tunable means loader (reboot), neither is an error.

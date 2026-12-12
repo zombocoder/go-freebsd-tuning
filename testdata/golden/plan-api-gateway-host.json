@@ -1,5 +1,5 @@
 {
-  "id": "sha256:1db6c72f4ad6e2885fd64536bb24a034547fc069d83f402f39933734cf7a840b",
+  "id": "sha256:6fa9fff4dbcedc73e9816418a3f1872618019c2f5635d01c6a438f9d3a2e8a27",
   "schema_version": "1",
   "rule_set_version": "2026.12.0",
   "target_fingerprint": "sha256:668fc591f73471e487aca1f090961e70b2f3e0dbd31544aaf1b873193c3535cb",
@@ -23,82 +23,6 @@
       "phase": "loader",
       "risk": "low",
       "reversibility": "reboot",
-      "reboot_required": false
-    },
-    {
-      "key": "kern.ipc.maxsockbuf",
-      "rule_id": "tcp.sockbuf_max",
-      "status": "satisfied",
-      "reason": "TCP buffer ceilings fit twice the per-flow bandwidth-delay product; autotuning stays on",
-      "evidence": "need 589824: 2 x per-flow BDP 250000 bytes, rounded to a power of two (maxsockbuf adds mbuf overhead); current 8388608",
-      "before": {
-        "kind": "ulong",
-        "uint": 8388608
-      },
-      "after": {
-        "kind": "ulong",
-        "uint": 8388608
-      },
-      "phase": "runtime",
-      "risk": "medium",
-      "reversibility": "reversible",
-      "reboot_required": false
-    },
-    {
-      "key": "kern.ipc.maxsockets",
-      "rule_id": "sockets.maxsockets",
-      "status": "satisfied",
-      "reason": "socket zone limit covers the socket budget",
-      "evidence": "need 44325: sockets (high case): ceil((clients + backends + reserve) x headroom); current 2088405",
-      "before": {
-        "kind": "int",
-        "int": 2088405
-      },
-      "after": {
-        "kind": "int",
-        "int": 2088405
-      },
-      "phase": "runtime",
-      "risk": "low",
-      "reversibility": "reversible",
-      "reboot_required": false
-    },
-    {
-      "key": "kern.ipc.nmbclusters",
-      "rule_id": "mbuf.nmbclusters",
-      "status": "satisfied",
-      "reason": "cluster limit covers socket buffers and NIC rings in the high case",
-      "evidence": "need 144216: (socket buffers + NIC rings, high case) / cluster size; current 4085217",
-      "before": {
-        "kind": "int",
-        "int": 4085217
-      },
-      "after": {
-        "kind": "int",
-        "int": 4085217
-      },
-      "phase": "runtime",
-      "risk": "medium",
-      "reversibility": "reversible",
-      "reboot_required": false
-    },
-    {
-      "key": "kern.ipc.soacceptqueue",
-      "rule_id": "sockets.soacceptqueue",
-      "status": "recommend",
-      "reason": "listen queue ceiling absorbs one second of new connections",
-      "evidence": "need 2600: connections/s x 1 s x headroom; the proxy must also pass a matching backlog to listen(2); current 128",
-      "before": {
-        "kind": "uint",
-        "uint": 128
-      },
-      "after": {
-        "kind": "uint",
-        "uint": 2600
-      },
-      "phase": "runtime",
-      "risk": "low",
-      "reversibility": "reversible",
       "reboot_required": false
     },
     {
@@ -140,6 +64,82 @@
       "reboot_required": false
     },
     {
+      "key": "kern.ipc.nmbclusters",
+      "rule_id": "mbuf.nmbclusters",
+      "status": "satisfied",
+      "reason": "cluster limit covers socket buffers and NIC rings in the high case",
+      "evidence": "need 144216: (socket buffers + NIC rings, high case) / cluster size; current 4085217",
+      "before": {
+        "kind": "int",
+        "int": 4085217
+      },
+      "after": {
+        "kind": "int",
+        "int": 4085217
+      },
+      "phase": "runtime",
+      "risk": "medium",
+      "reversibility": "reversible",
+      "reboot_required": false
+    },
+    {
+      "key": "kern.ipc.maxsockets",
+      "rule_id": "sockets.maxsockets",
+      "status": "satisfied",
+      "reason": "socket zone limit covers the socket budget",
+      "evidence": "need 44325: sockets (high case): ceil((clients + backends + reserve) x headroom); current 2088405",
+      "before": {
+        "kind": "int",
+        "int": 2088405
+      },
+      "after": {
+        "kind": "int",
+        "int": 2088405
+      },
+      "phase": "runtime",
+      "risk": "low",
+      "reversibility": "reversible",
+      "reboot_required": false
+    },
+    {
+      "key": "kern.ipc.soacceptqueue",
+      "rule_id": "sockets.soacceptqueue",
+      "status": "change",
+      "reason": "listen queue ceiling absorbs one second of new connections",
+      "evidence": "need 2600: connections/s x 1 s x headroom; the proxy must also pass a matching backlog to listen(2); current 128",
+      "before": {
+        "kind": "uint",
+        "uint": 128
+      },
+      "after": {
+        "kind": "uint",
+        "uint": 2600
+      },
+      "phase": "runtime",
+      "risk": "low",
+      "reversibility": "reversible",
+      "reboot_required": false
+    },
+    {
+      "key": "net.inet.tcp.sendbuf_max",
+      "rule_id": "tcp.sockbuf_max",
+      "status": "satisfied",
+      "reason": "TCP buffer ceilings fit twice the per-flow bandwidth-delay product; autotuning stays on",
+      "evidence": "need 524288: 2 x per-flow BDP 250000 bytes, rounded to a power of two (maxsockbuf adds mbuf overhead); current 8388608",
+      "before": {
+        "kind": "int",
+        "int": 8388608
+      },
+      "after": {
+        "kind": "int",
+        "int": 8388608
+      },
+      "phase": "runtime",
+      "risk": "medium",
+      "reversibility": "reversible",
+      "reboot_required": false
+    },
+    {
       "key": "net.inet.tcp.recvbuf_max",
       "rule_id": "tcp.sockbuf_max",
       "status": "satisfied",
@@ -159,18 +159,18 @@
       "reboot_required": false
     },
     {
-      "key": "net.inet.tcp.sendbuf_max",
+      "key": "kern.ipc.maxsockbuf",
       "rule_id": "tcp.sockbuf_max",
       "status": "satisfied",
       "reason": "TCP buffer ceilings fit twice the per-flow bandwidth-delay product; autotuning stays on",
-      "evidence": "need 524288: 2 x per-flow BDP 250000 bytes, rounded to a power of two (maxsockbuf adds mbuf overhead); current 8388608",
+      "evidence": "need 589824: 2 x per-flow BDP 250000 bytes, rounded to a power of two (maxsockbuf adds mbuf overhead); current 8388608",
       "before": {
-        "kind": "int",
-        "int": 8388608
+        "kind": "ulong",
+        "uint": 8388608
       },
       "after": {
-        "kind": "int",
-        "int": 8388608
+        "kind": "ulong",
+        "uint": 8388608
       },
       "phase": "runtime",
       "risk": "medium",

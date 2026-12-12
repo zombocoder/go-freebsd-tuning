@@ -20,6 +20,9 @@
 // above Constraints.MaxRisk or needing a reboot the operator did not
 // allow. The same profile always yields the same Plan.ID.
 //
+// Export renders a plan for sysctl.conf or loader.conf; ParseProfile reads
+// a profile from strict JSON or YAML.
+//
 //	e := tuning.NewEngine()
 //	plan, err := e.Calculate(ctx, profile)
 //	fmt.Println(e.Explain(plan).Summary)

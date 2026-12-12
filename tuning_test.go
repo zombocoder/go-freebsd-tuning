@@ -83,6 +83,10 @@ func synthetic(cpus int, ram uint64) Profile {
 				"kern.ipc.maxsockets":      sc(sysctl.KindInt, true, true, 100000),
 				"kern.ipc.soacceptqueue":   sc(sysctl.KindUint, true, false, 128),
 				"kern.ipc.nmbclusters":     sc(sysctl.KindInt, true, true, 1000000),
+				"kern.ipc.nmbufs":          sc(sysctl.KindInt, true, true, 1500000),
+				"kern.ipc.nmbjumbop":       sc(sysctl.KindInt, true, true, 100000),
+				"kern.ipc.nmbjumbo9":       sc(sysctl.KindInt, true, true, 50000),
+				"kern.ipc.nmbjumbo16":      sc(sysctl.KindInt, true, true, 25000),
 				"net.inet.tcp.tcbhashsize": sc(sysctl.KindInt, false, true, 65536),
 				"net.inet.tcp.sendbuf_max": sc(sysctl.KindInt, true, false, 2097152),
 				"net.inet.tcp.recvbuf_max": sc(sysctl.KindInt, true, false, 2097152),
@@ -315,39 +319,110 @@ func TestDeterministicID(t *testing.T) {
 	}
 }
 
-func TestUnverifiedOnlyRecommends(t *testing.T) {
+func TestVerifiedRulesChange(t *testing.T) {
 	plan := mustPlan(t, specExample())
-	n := 0
+	status := map[string]Status{}
+	var order []string
 	for _, s := range plan.Settings {
-		if s.Status == StatusChange {
-			t.Errorf("unverified rule produced a change: %+v", s)
-		}
-		if s.Status == StatusRecommend {
-			n++
+		status[s.Key] = s.Status
+		order = append(order, s.Key)
+	}
+	// Verified, low risk, runtime: changed.
+	for _, k := range []string{"kern.maxfiles", "kern.ipc.maxsockets", "kern.ipc.soacceptqueue"} {
+		if status[k] != StatusChange {
+			t.Errorf("%s: %s", k, status[k])
 		}
 	}
-	if n == 0 {
-		t.Fatal("no recommendations")
+	// Medium risk under the default low limit, or a reboot not allowed: recommended.
+	for _, k := range []string{"kern.ipc.nmbclusters", "kern.ipc.nmbufs", "net.inet.tcp.tcbhashsize"} {
+		if status[k] != StatusRecommend {
+			t.Errorf("%s: %s", k, status[k])
+		}
+	}
+	if status["kern.maxfilesperproc"] != StatusSatisfied {
+		t.Errorf("maxfilesperproc: %s", status["kern.maxfilesperproc"])
+	}
+	// Kernel order: loader first, then maxfiles before maxsockets, nmbufs before nmbclusters.
+	idx := map[string]int{}
+	for i, k := range order {
+		idx[k] = i
+	}
+	if idx["net.inet.tcp.tcbhashsize"] != 0 || idx["kern.maxfiles"] > idx["kern.ipc.maxsockets"] || idx["kern.ipc.nmbufs"] > idx["kern.ipc.nmbclusters"] {
+		t.Errorf("order %v", order)
 	}
 	if plan.RebootRequired {
-		t.Error("recommendations alone require a reboot")
+		t.Error("loader change recommended only, yet a reboot is required")
 	}
 	mf := setting(plan, "kern.maxfiles")
-	if mf == nil || mf.After.Int != int64(plan.Budget.Descriptors.High) || mf.Before.Int != 100000 || mf.Phase != PhaseRuntime {
+	if mf.After.Int != int64(plan.Budget.Descriptors.High) || mf.Before.Int != 100000 || mf.Phase != PhaseRuntime || mf.Reversibility != Reversible {
 		t.Errorf("maxfiles %+v", mf)
 	}
 	tcb := setting(plan, "net.inet.tcp.tcbhashsize")
-	if tcb == nil || tcb.Phase != PhaseLoader || !tcb.RebootRequired || tcb.After.Int&(tcb.After.Int-1) != 0 {
+	if tcb.Phase != PhaseLoader || !tcb.RebootRequired || tcb.After.Int&(tcb.After.Int-1) != 0 {
 		t.Errorf("tcbhashsize %+v", tcb)
 	}
-	if ms := setting(plan, "kern.ipc.maxsockets"); ms == nil || ms.Reversibility != RebootToUndo {
+	if ms := setting(plan, "kern.ipc.maxsockets"); ms.Reversibility != RebootToUndo {
 		t.Errorf("maxsockets %+v", ms)
+	}
+	// nmbufs covers the new clusters plus the jumbo pools.
+	nb, nc := setting(plan, "kern.ipc.nmbufs"), setting(plan, "kern.ipc.nmbclusters")
+	if nb.After.Int != nc.After.Int+100000+50000+25000 {
+		t.Errorf("nmbufs %d for %d clusters", nb.After.Int, nc.After.Int)
 	}
 	if plan.Firewall.StateLimit != plan.Budget.PFStates.High || plan.Firewall.Status != StatusRecommend {
 		t.Errorf("firewall %+v", plan.Firewall)
 	}
-	if len(plan.ProcessLimits) != 1 || plan.ProcessLimits[0].Soft != plan.Budget.DescriptorsPerWorker.High {
+	if len(plan.ProcessLimits) != 1 || plan.ProcessLimits[0].Soft != plan.Budget.DescriptorsPerWorker.High || plan.ProcessLimits[0].Status != StatusRecommend {
 		t.Errorf("rlimits %+v", plan.ProcessLimits)
+	}
+}
+
+func TestNmbufsOnlyWhenNeeded(t *testing.T) {
+	p := specExample()
+	p.Target.Sysctls["kern.ipc.nmbufs"] = SysctlCap{Kind: sysctl.KindInt, Writable: true, Tunable: true, Value: sysctl.Value{Kind: sysctl.KindInt, Int: 1 << 30}}
+	if s := setting(mustPlan(t, p), "kern.ipc.nmbufs"); s == nil || s.Status != StatusSatisfied {
+		t.Errorf("nmbufs covering the clusters: %+v", s)
+	}
+	p.Workload.Clients, p.Workload.Backends = 10, 10
+	if plan := mustPlan(t, p); setting(plan, "kern.ipc.nmbufs") != nil || setting(plan, "kern.ipc.nmbclusters").Status != StatusSatisfied {
+		t.Error("cluster rule acted although the limit is sufficient")
+	}
+}
+
+func TestNotVerifiedForRelease(t *testing.T) {
+	p := specExample()
+	p.Target.OSRelDate = 1500000 // 15.0: not audited
+	plan := mustPlan(t, p)
+	for _, s := range plan.Settings {
+		if s.Status == StatusChange {
+			t.Errorf("change on an unaudited release: %+v", s)
+		}
+	}
+	if hasIssue(plan, "not-verified-for-release") == nil {
+		t.Error("no explanation")
+	}
+	p.Target.OSRelDate = 1405000 // 14.5: audited
+	if s := setting(mustPlan(t, p), "kern.maxfiles"); s.Status != StatusChange {
+		t.Errorf("14.5: %+v", s)
+	}
+	if releaseOf(1501000) != "15.1" || releaseOf(1405000) != "14.5" || releaseOf(0) != "" {
+		t.Error("releaseOf")
+	}
+}
+
+func TestKernelBounds(t *testing.T) {
+	p := specExample()
+	p.Workload.ConnectionsPerSecond = maxCount
+	p.Workload.HeadroomBasisPoints = 0
+	if plan := mustPlan(t, p); hasIssue(plan, "out-of-range") == nil {
+		t.Error("soacceptqueue above UINT_MAX/3 accepted")
+	}
+	// maxsockbuf never below MSIZE + MCLBYTES.
+	p = specExample()
+	p.Workload.PerFlowMbps, p.Workload.RTTMillis = 1, 1
+	p.Target.Sysctls["kern.ipc.maxsockbuf"] = SysctlCap{Kind: sysctl.KindULong, Writable: true, Value: sysctl.Value{Kind: sysctl.KindULong, Uint: 1000}}
+	if s := setting(mustPlan(t, p), "kern.ipc.maxsockbuf"); s == nil || s.After.Uint < 2304 {
+		t.Errorf("maxsockbuf %+v", s)
 	}
 }
 
@@ -365,8 +440,9 @@ func TestHostPlanKeepsSufficientValues(t *testing.T) {
 	if s := setting(plan, "net.inet.tcp.tcbhashsize"); s.Phase != PhaseLoader || s.RebootRequired {
 		t.Errorf("satisfied loader tunable: %+v", s)
 	}
-	// soacceptqueue 128 is below one second of 2000 connections/s.
-	if s := setting(plan, "kern.ipc.soacceptqueue"); s == nil || s.Status != StatusRecommend || s.After.Uint != 2600 {
+	// soacceptqueue 128 is below one second of 2000 connections/s:
+	// a verified, low-risk runtime change.
+	if s := setting(plan, "kern.ipc.soacceptqueue"); s == nil || s.Status != StatusChange || s.After.Uint != 2600 {
 		t.Errorf("soacceptqueue %+v", s)
 	}
 	// 100 Mb/s x 20 ms = 250 kB per flow fits the 8 MB ceilings.
@@ -411,7 +487,7 @@ func TestPerWorkerNeverAggregate(t *testing.T) {
 	if b.DescriptorsPerWorker.High >= b.Descriptors.High {
 		t.Errorf("per worker %d, total %d", b.DescriptorsPerWorker.High, b.Descriptors.High)
 	}
-	if s := setting(plan, "kern.maxfilesperproc"); s == nil || s.Status != StatusRecommend || s.After.Int != int64(b.DescriptorsPerWorker.High) {
+	if s := setting(plan, "kern.maxfilesperproc"); s == nil || s.Status != StatusChange || s.After.Int != int64(b.DescriptorsPerWorker.High) {
 		t.Errorf("%+v", s)
 	}
 }
@@ -423,6 +499,7 @@ type verifiedRule struct{ Rule }
 func (v verifiedRule) Meta() RuleMeta {
 	m := v.Rule.Meta()
 	m.Verification = Verified
+	m.VerifiedReleases = []string{"15.1"}
 	return m
 }
 
@@ -493,6 +570,14 @@ func TestOutOfRange(t *testing.T) {
 	}
 }
 
+type fixedRuleNoRelease struct{ fixedRule }
+
+func (f fixedRuleNoRelease) Meta() RuleMeta {
+	m := f.fixedRule.Meta()
+	m.VerifiedReleases = nil
+	return m
+}
+
 type fixedRule struct {
 	id, key string
 	v       int64
@@ -501,7 +586,7 @@ type fixedRule struct {
 
 func (f fixedRule) ID() string { return f.id }
 func (f fixedRule) Meta() RuleMeta {
-	return RuleMeta{ID: f.id, Keys: []string{f.key}, DependsOn: f.deps, Verification: Verified, Risk: RiskLow}
+	return RuleMeta{ID: f.id, Keys: []string{f.key}, DependsOn: f.deps, Verification: Verified, VerifiedReleases: []string{"15.1"}, Risk: RiskLow}
 }
 func (f fixedRule) Evaluate(e EvaluationContext) (RuleResult, error) {
 	c := e.Profile.Target.Sysctls[f.key]
@@ -549,10 +634,23 @@ func TestCatalogChecks(t *testing.T) {
 	if strings.Join(order, ",") != "a,b,c" {
 		t.Errorf("order %v", order)
 	}
+	verified := 0
 	for _, m := range DefaultCatalog().Rules() {
-		if m.Description == "" || m.Domain == "" || m.Verification != Unverified {
+		if m.Description == "" || m.Domain == "" || len(m.References) == 0 && m.ID != "mgmt.access" {
 			t.Errorf("built-in rule %+v", m)
 		}
+		if m.Verification == Verified {
+			verified++
+			if strings.Join(m.VerifiedReleases, ",") != "14.5,15.1" {
+				t.Errorf("%s verified for %v", m.ID, m.VerifiedReleases)
+			}
+		}
+	}
+	if verified != 7 {
+		t.Errorf("%d verified rules", verified)
+	}
+	if _, err := NewCatalog("t", fixedRuleNoRelease{fixedRule{id: "a"}}); !errors.Is(err, ErrInvalid) {
+		t.Errorf("verified for no release: %v", err)
 	}
 }
 
@@ -675,7 +773,7 @@ func TestExplain(t *testing.T) {
 	}
 	found := false
 	for _, it := range x.Items {
-		found = found || it.Subject == "kern.ipc.soacceptqueue" && strings.Contains(it.Text, "recommend")
+		found = found || it.Subject == "kern.ipc.soacceptqueue" && strings.HasPrefix(it.Text, "set ")
 	}
 	if !found {
 		t.Error("soacceptqueue not explained")
@@ -711,9 +809,39 @@ func FuzzCalculate(f *testing.F) {
 			}
 		}
 		for _, s := range plan.Settings {
-			if s.Status == StatusChange {
-				t.Fatal("unverified change")
+			if s.Status == StatusChange && (s.Risk != RiskLow || s.Phase != PhaseRuntime) {
+				t.Fatalf("change past the gates: %+v", s)
 			}
 		}
 	})
+}
+
+// TestAuditRecords keeps the catalog and the audit evidence in step: every
+// verified rule has a record for each release it is verified for.
+func TestAuditRecords(t *testing.T) {
+	for _, m := range DefaultCatalog().Rules() {
+		for _, rel := range m.VerifiedReleases {
+			b, err := os.ReadFile("tests/results/" + rel + "/amd64/rule-audit.json")
+			if err != nil {
+				t.Fatal(err)
+			}
+			var doc struct {
+				Release string `json:"release"`
+				Rules   []struct {
+					ID     string `json:"id"`
+					Result string `json:"result"`
+				} `json:"rules"`
+			}
+			if err := json.Unmarshal(b, &doc); err != nil || doc.Release != rel {
+				t.Fatal(rel, err)
+			}
+			found := false
+			for _, r := range doc.Rules {
+				found = found || r.ID == m.ID && r.Result == "verified"
+			}
+			if !found {
+				t.Errorf("%s: no audit record for %s", m.ID, rel)
+			}
+		}
+	}
 }

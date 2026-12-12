@@ -43,7 +43,8 @@ test-race: ## Unit tests with the race detector (Linux/macOS)
 	$(GOTEST) $(TEST_FLAGS) -count=1 -race ./...
 
 test-fuzz: ## Run every fuzz target for FUZZTIME each
-	$(GOTEST) -run '^$$' -fuzz=FuzzCalculate -fuzztime=$(FUZZTIME) .
+	$(GOTEST) -run '^$$' -fuzz='^FuzzCalculate$$' -fuzztime=$(FUZZTIME) .
+	$(GOTEST) -run '^$$' -fuzz='^FuzzParseProfile$$' -fuzztime=$(FUZZTIME) .
 
 bench: ## Run benchmarks
 	$(GOTEST) -run '^$$' -bench=. -benchmem ./...

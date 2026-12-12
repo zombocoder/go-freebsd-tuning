@@ -9,16 +9,21 @@ import (
 // CatalogVersion is the version of the built-in rule set.
 const CatalogVersion = "2026.12.0"
 
-// DefaultCatalog returns the built-in rules. Every rule is Unverified
-// until its kernel handler, range and phase have been checked against the
-// FreeBSD source of each supported release; until then it only
+// auditedReleases are the releases whose kernel source the verified rules
+// were checked against; see docs/rule-audit.md.
+var auditedReleases = []string{"14.5", "15.1"}
+
+// DefaultCatalog returns the built-in rules. A rule is Verified only for
+// the releases whose kernel handler, range and phase were checked (see
+// docs/rule-audit.md); elsewhere, and for the advisory rules, it only
 // recommends.
 func DefaultCatalog() *Catalog {
 	c, err := NewCatalog(CatalogVersion,
 		raiseRule{
-			meta: RuleMeta{ID: "fd.maxfiles", Domain: "fd", Keys: []string{"kern.maxfiles"}, Verification: Unverified, Risk: RiskLow,
+			meta: RuleMeta{ID: "fd.maxfiles", Domain: "fd", Keys: []string{"kern.maxfiles"}, Verification: Verified, VerifiedReleases: auditedReleases, Risk: RiskLow,
 				Description: "system-wide descriptor limit covers every socket plus a system reserve",
-				References:  []string{"sys/kern/kern_descrip.c", "sys/kern/subr_param.c"}},
+				// SYSCTL_INT CTLFLAG_RWTUN: any value at runtime; at boot clamped to 64 files per MB of RAM.
+				References: []string{"sys/kern/kern_descrip.c:SYSCTL_INT(kern.maxfiles)", "sys/kern/subr_param.c:init_param2"}},
 			key: "kern.maxfiles",
 			need: func(e EvaluationContext) (uint64, string, bool) {
 				return e.Budget.Descriptors.High, "descriptors (high case): " + e.Budget.Descriptors.Basis, e.Budget.Descriptors.Known
@@ -26,9 +31,10 @@ func DefaultCatalog() *Catalog {
 			limit: func(e EvaluationContext) uint64 { return e.Profile.Constraints.MaxDescriptors },
 		},
 		raiseRule{
-			meta: RuleMeta{ID: "fd.maxfilesperproc", Domain: "fd", Keys: []string{"kern.maxfilesperproc"}, DependsOn: []string{"fd.maxfiles"}, Verification: Unverified, Risk: RiskLow,
+			meta: RuleMeta{ID: "fd.maxfilesperproc", Domain: "fd", Keys: []string{"kern.maxfilesperproc"}, DependsOn: []string{"fd.maxfiles"}, Verification: Verified, VerifiedReleases: auditedReleases, Risk: RiskLow,
 				Description: "per-process descriptor limit covers the busiest worker, never the aggregate",
-				References:  []string{"sys/kern/kern_descrip.c"}},
+				// SYSCTL_INT CTLFLAG_RWTUN; boot default is 9/10 of kern.maxfiles.
+				References: []string{"sys/kern/kern_descrip.c:SYSCTL_INT(kern.maxfilesperproc)", "sys/kern/subr_param.c:init_param2"}},
 			key: "kern.maxfilesperproc",
 			need: func(e EvaluationContext) (uint64, string, bool) {
 				d := e.Budget.DescriptorsPerWorker
@@ -41,10 +47,10 @@ func DefaultCatalog() *Catalog {
 			},
 		},
 		raiseRule{
-			meta: RuleMeta{ID: "sockets.maxsockets", Domain: "sockets", Keys: []string{"kern.ipc.maxsockets"}, DependsOn: []string{"fd.maxfiles"}, Verification: Unverified, Risk: RiskLow,
+			meta: RuleMeta{ID: "sockets.maxsockets", Domain: "sockets", Keys: []string{"kern.ipc.maxsockets"}, DependsOn: []string{"fd.maxfiles"}, Verification: Verified, VerifiedReleases: auditedReleases, Risk: RiskLow,
 				Description: "socket zone limit covers the socket budget",
-				// sysctl_maxsockets accepts only increases up to kern.maxfiles.
-				References: []string{"sys/kern/uipc_socket.c:sysctl_maxsockets"}},
+				// sysctl_maxsockets accepts only increases, and only up to kern.maxfiles.
+				References: []string{"sys/kern/uipc_socket.c:sysctl_maxsockets", "sys/kern/uipc_socket.c:init_maxsockets"}},
 			key:       "kern.ipc.maxsockets",
 			raiseOnly: true,
 			below:     "kern.maxfiles",
@@ -53,10 +59,12 @@ func DefaultCatalog() *Catalog {
 			},
 		},
 		raiseRule{
-			meta: RuleMeta{ID: "sockets.soacceptqueue", Domain: "sockets", Keys: []string{"kern.ipc.soacceptqueue"}, Verification: Unverified, Risk: RiskLow,
+			meta: RuleMeta{ID: "sockets.soacceptqueue", Domain: "sockets", Keys: []string{"kern.ipc.soacceptqueue"}, Verification: Verified, VerifiedReleases: auditedReleases, Risk: RiskLow,
 				Description: "listen queue ceiling absorbs one second of new connections",
-				References:  []string{"sys/kern/uipc_socket.c", "listen(2)"}},
-			key: "kern.ipc.soacceptqueue",
+				// sysctl_somaxconn: u_int in 1..UINT_MAX/3, per VNET, runtime only (not a tunable).
+				References: []string{"sys/kern/uipc_socket.c:sysctl_somaxconn", "listen(2)"}},
+			key:     "kern.ipc.soacceptqueue",
+			ceiling: 0xffffffff / 3,
 			need: func(e EvaluationContext) (uint64, string, bool) {
 				w := e.Profile.Workload
 				if w.ConnectionsPerSecond == 0 {
@@ -67,34 +75,14 @@ func DefaultCatalog() *Catalog {
 				return n, "connections/s x 1 s x headroom; the proxy must also pass a matching backlog to listen(2)", c.err == nil
 			},
 		},
+		mbufRule{},
 		raiseRule{
-			meta: RuleMeta{ID: "mbuf.nmbclusters", Domain: "mbuf", Keys: []string{"kern.ipc.nmbclusters"}, Verification: Unverified, Risk: RiskMedium,
-				Description: "cluster limit covers socket buffers and NIC rings in the high case",
-				References:  []string{"sys/kern/kern_mbuf.c"}},
-			key:       "kern.ipc.nmbclusters",
-			raiseOnly: true,
-			need: func(e EvaluationContext) (uint64, string, bool) {
-				var bytes uint64
-				var c calc
-				found := false
-				for _, m := range e.Budget.Memory {
-					if m.Name == "socket_buffers" || m.Name == "nic_rings" {
-						bytes = c.add(bytes, m.Bytes.High)
-						found = true
-					}
-				}
-				cl := e.Profile.Target.ZoneSizes["mbuf_cluster"]
-				if cl == 0 {
-					cl = 2048
-				}
-				return c.ceilMulDiv(bytes, 1, cl), "(socket buffers + NIC rings, high case) / cluster size", found && c.err == nil
-			},
-		},
-		raiseRule{
-			meta: RuleMeta{ID: "tcp.tcbhashsize", Domain: "tcp", Keys: []string{"net.inet.tcp.tcbhashsize"}, Verification: Unverified, Risk: RiskLow,
+			meta: RuleMeta{ID: "tcp.tcbhashsize", Domain: "tcp", Keys: []string{"net.inet.tcp.tcbhashsize"}, Verification: Verified, VerifiedReleases: auditedReleases, Risk: RiskLow,
 				Description: "TCP connection hash has at most four connections per bucket",
-				References:  []string{"sys/netinet/tcp_subr.c"}},
-			key: "net.inet.tcp.tcbhashsize",
+				// CTLFLAG_RDTUN: loader only; tcp_init clips a non-power of two down and floors at 16.
+				References: []string{"sys/netinet/tcp_subr.c:tcp_init", "sys/netinet/tcp_subr.c:SYSCTL_INT(tcbhashsize)"}},
+			key:   "net.inet.tcp.tcbhashsize",
+			floor: 16,
 			need: func(e EvaluationContext) (uint64, string, bool) {
 				s := e.Budget.Sockets
 				var c calc
@@ -159,6 +147,8 @@ type raiseRule struct {
 	raiseOnly bool                           // the kernel accepts only increases at runtime
 	below     string                         // must not exceed this parameter (planned or current)
 	limit     func(EvaluationContext) uint64 // operator ceiling, 0 = none
+	ceiling   uint64                         // kernel's accepted maximum, 0 = the type's
+	floor     uint64                         // kernel's accepted minimum
 	process   func(EvaluationContext, uint64) *ProcessLimit
 }
 
@@ -168,6 +158,7 @@ func (r raiseRule) Meta() RuleMeta { return r.meta }
 func (r raiseRule) Evaluate(e EvaluationContext) (RuleResult, error) {
 	var res RuleResult
 	need, why, ok := r.need(e)
+	need = max(need, r.floor)
 	if !ok {
 		res.Issues = append(res.Issues, Issue{Severity: SeverityInfo, Code: "need-unknown", Path: r.key, Message: "not evaluated: the budget it depends on is unknown"})
 		return res, nil
@@ -199,6 +190,11 @@ func (r raiseRule) Evaluate(e EvaluationContext) (RuleResult, error) {
 				Message: fmt.Sprintf("%s needs %d, above %s %d", r.key, need, r.below, ceiling)})
 			return res, nil
 		}
+	}
+	if r.ceiling > 0 && need > r.ceiling {
+		res.Issues = append(res.Issues, Issue{Severity: SeverityError, Code: "out-of-range", Path: r.key,
+			Message: fmt.Sprintf("%s needs %d, more than the kernel accepts (%d)", r.key, need, r.ceiling)})
+		return res, nil
 	}
 	if max := cp.maxValue(); need > max {
 		res.Issues = append(res.Issues, Issue{Severity: SeverityError, Code: "out-of-range", Path: r.key,
@@ -255,9 +251,10 @@ type sockbufRule struct{}
 func (sockbufRule) ID() string { return "tcp.sockbuf_max" }
 func (sockbufRule) Meta() RuleMeta {
 	return RuleMeta{ID: "tcp.sockbuf_max", Domain: "tcp", Keys: []string{"net.inet.tcp.sendbuf_max", "net.inet.tcp.recvbuf_max", "kern.ipc.maxsockbuf", "net.inet.tcp.sendbuf_auto", "net.inet.tcp.recvbuf_auto"},
-		Verification: Unverified, Risk: RiskMedium,
+		Verification: Verified, VerifiedReleases: auditedReleases, Risk: RiskMedium,
 		Description: "TCP buffer ceilings fit twice the per-flow bandwidth-delay product; autotuning stays on",
-		References:  []string{"sys/netinet/tcp_input.c", "sys/netinet/tcp_output.c", "sys/kern/uipc_sockbuf.c"}}
+		// sendbuf_max/recvbuf_max: SYSCTL_INT RW per VNET; maxsockbuf: u_long RW, at least MSIZE + MCLBYTES.
+		References: []string{"sys/netinet/tcp_output.c:SYSCTL_INT(sendbuf_max)", "sys/netinet/tcp_input.c:SYSCTL_INT(recvbuf_max)", "sys/kern/uipc_sockbuf.c:sysctl_handle_sb_max"}}
 }
 
 func (r sockbufRule) Evaluate(e EvaluationContext) (RuleResult, error) {
@@ -285,7 +282,7 @@ func (r sockbufRule) Evaluate(e EvaluationContext) (RuleResult, error) {
 		key  string
 		need uint64
 	}{{"net.inet.tcp.sendbuf_max", want}, {"net.inet.tcp.recvbuf_max", want}, {"kern.ipc.maxsockbuf", sockbuf}} {
-		sub := raiseRule{meta: meta, key: k.key, need: func(EvaluationContext) (uint64, string, bool) {
+		sub := raiseRule{meta: meta, key: k.key, floor: sockbufClusterOverheadN, need: func(EvaluationContext) (uint64, string, bool) {
 			return k.need, fmt.Sprintf("2 x per-flow BDP %d bytes, rounded to a power of two (maxsockbuf adds mbuf overhead)", bdp.High), true
 		}}
 		out, err := sub.Evaluate(e)
@@ -408,4 +405,75 @@ func adviseMgmt(e EvaluationContext, res *RuleResult) {
 	if !mgmt && len(e.Profile.Interfaces) > 0 {
 		info(res, SeverityWarning, "no-mgmt-interface", "interfaces", "no management interface is assigned; keep a way in before applying changes")
 	}
+}
+
+// mbufRule raises the cluster limit to cover socket buffers and NIC
+// rings. Every cluster is attached to an mbuf, so kern.ipc.nmbufs must
+// cover all cluster pools (tunable_mbinit enforces this at boot, the
+// runtime handlers do not); sysctl_nmbclusters refuses any increase while
+// nmbufs is short of the current pools, and nmbufs only grows. When the
+// cluster limit is raised, nmbufs is therefore raised first, to the new
+// clusters plus the jumbo pools.
+type mbufRule struct{}
+
+// mbufKeys are the parameters the cluster rule reads.
+var mbufKeys = []string{"kern.ipc.nmbclusters", "kern.ipc.nmbufs", "kern.ipc.nmbjumbop", "kern.ipc.nmbjumbo9", "kern.ipc.nmbjumbo16"}
+
+func (mbufRule) ID() string { return "mbuf.nmbclusters" }
+func (mbufRule) Meta() RuleMeta {
+	return RuleMeta{ID: "mbuf.nmbclusters", Domain: "mbuf", Keys: mbufKeys, Verification: Verified, VerifiedReleases: auditedReleases, Risk: RiskMedium,
+		Description: "cluster limit covers socket buffers and NIC rings in the high case",
+		References:  []string{"sys/kern/kern_mbuf.c:sysctl_nmbclusters", "sys/kern/kern_mbuf.c:sysctl_nmbufs", "sys/kern/kern_mbuf.c:tunable_mbinit"}}
+}
+
+func (r mbufRule) Evaluate(e EvaluationContext) (RuleResult, error) {
+	var res RuleResult
+	var bytes uint64
+	var c calc
+	found := false
+	for _, m := range e.Budget.Memory {
+		if m.Name == "socket_buffers" || m.Name == "nic_rings" {
+			bytes = c.add(bytes, m.Bytes.High)
+			found = true
+		}
+	}
+	cl := e.Profile.Target.ZoneSizes["mbuf_cluster"]
+	if cl == 0 {
+		cl = 2048
+	}
+	need := c.ceilMulDiv(bytes, 1, cl)
+	if c.err != nil {
+		return res, c.err
+	}
+	why := "(socket buffers + NIC rings, high case) / cluster size"
+	clusters := raiseRule{meta: r.Meta(), key: "kern.ipc.nmbclusters", raiseOnly: true, need: func(EvaluationContext) (uint64, string, bool) { return need, why, found }}
+	caps := e.Profile.Target.Sysctls
+	cur, haveCur := caps["kern.ipc.nmbclusters"].Uint()
+	if found && haveCur && cur < need {
+		var jumbo uint64
+		for _, k := range mbufKeys[2:] {
+			v, ok := caps[k].Uint()
+			if !ok {
+				res.Issues = append(res.Issues, Issue{Severity: SeverityWarning, Code: "key-absent", Path: k, Message: k + " unknown; kern.ipc.nmbufs cannot be sized"})
+			}
+			jumbo = c.add(jumbo, v)
+		}
+		mbufs := c.add(need, jumbo)
+		sub := raiseRule{meta: r.Meta(), key: "kern.ipc.nmbufs", raiseOnly: true, need: func(EvaluationContext) (uint64, string, bool) {
+			return mbufs, "new clusters + jumbo pools: every cluster needs an mbuf, and nmbclusters cannot grow while nmbufs is short", true
+		}}
+		out, err := sub.Evaluate(e)
+		if err != nil {
+			return res, err
+		}
+		res.Settings = append(res.Settings, out.Settings...)
+		res.Issues = append(res.Issues, out.Issues...)
+	}
+	out, err := clusters.Evaluate(e)
+	if err != nil {
+		return res, err
+	}
+	res.Settings = append(res.Settings, out.Settings...)
+	res.Issues = append(res.Issues, out.Issues...)
+	return res, c.err
 }
