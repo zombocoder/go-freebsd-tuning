@@ -28,12 +28,35 @@ func ParseCapabilities(data []byte) (Capabilities, error) {
 	return c, parseStrict(data, &c)
 }
 
-// ParsePlan decodes a plan from JSON and rejects settings whose status,
-// phase, risk or reversibility is not one this package defines.
+// ParsePlan decodes a plan from JSON in canonical form, as Calculate's
+// result is marshalled (indentation is free): the same keys, in the same
+// order and case, each once, with the same number and string encoding.
+// Anything else is refused, so the plan read is exactly the plan whose
+// Digest was approved, whatever another JSON reader would make of the
+// file. It also rejects settings whose status, phase, risk or
+// reversibility is not one this package defines.
 func ParsePlan(data []byte) (Plan, error) {
 	var p Plan
+	if len(data) > MaxDocumentBytes {
+		return p, fmt.Errorf("%w: document of %d bytes exceeds %d", ErrInvalid, len(data), MaxDocumentBytes)
+	}
+	t := bytes.TrimSpace(data)
+	if len(t) == 0 || t[0] != '{' {
+		return p, fmt.Errorf("%w: a plan is a JSON object", ErrInvalid)
+	}
 	if err := parseStrict(data, &p); err != nil {
 		return p, err
+	}
+	var in bytes.Buffer
+	if err := json.Compact(&in, t); err != nil {
+		return p, fmt.Errorf("%w: %v", ErrInvalid, err)
+	}
+	canon, err := json.Marshal(p)
+	if err != nil {
+		return p, fmt.Errorf("%w: %v", ErrInvalid, err)
+	}
+	if !bytes.Equal(in.Bytes(), canon) {
+		return p, fmt.Errorf("%w: the plan is not in canonical form (duplicate, reordered or differently written keys or values); use the file Calculate wrote", ErrInvalid)
 	}
 	for i, s := range p.Settings {
 		_, phase := phaseOrder[s.Phase]

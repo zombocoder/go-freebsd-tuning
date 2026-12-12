@@ -128,7 +128,7 @@ tuningctl diff --plan plan.json                # what is pending, done or drifte
 tuningctl apply --plan plan.json --dry-run     # every check, zero writes
 doas tuningctl apply --plan plan.json --approve sha256:<plan digest>
 tuningctl verify --plan plan.json              # exit 1 unless every change holds
-doas tuningctl install --plan plan.json --root /mnt/be --recommended
+doas tuningctl install --plan plan.json --root /mnt/be --approve sha256:<plan digest>
 ```
 
 `Apply` writes only runtime settings, in the order the kernel needs. It

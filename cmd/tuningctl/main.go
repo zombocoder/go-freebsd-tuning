@@ -9,7 +9,7 @@
 //	tuningctl apply --plan FILE --dry-run [--hardware FILE]
 //	tuningctl apply --plan FILE --approve DIGEST [--hardware FILE]
 //	tuningctl verify --plan FILE [--hardware FILE]               (read-only)
-//	tuningctl install --plan FILE --root DIR [--live-root] [--recommended]
+//	tuningctl install --plan FILE --root DIR --approve DIGEST [--live-root [--hardware FILE]] [--recommended]
 //	tuningctl compare --baseline FILE --result FILE [--plan FILE]
 //	tuningctl pair --plan FILE --peer FILE
 //
@@ -52,7 +52,7 @@ const usage = `usage:
   tuningctl diff --plan FILE [--hardware FILE]
   tuningctl apply --plan FILE (--dry-run | --approve DIGEST) [--hardware FILE]
   tuningctl verify --plan FILE [--hardware FILE]
-  tuningctl install --plan FILE --root DIR [--live-root] [--recommended]
+  tuningctl install --plan FILE --root DIR --approve DIGEST [--live-root [--hardware FILE]] [--recommended]
   tuningctl compare --baseline FILE --result FILE [--plan FILE]
   tuningctl pair --plan FILE --peer FILE
 `
@@ -223,14 +223,27 @@ func run(ctx context.Context, args []string, stdout io.Writer) error {
 		}
 		return nil
 	case "install":
+		if *root == "" || *approve == "" {
+			return errUsage
+		}
 		p, err := readPlan()
 		if err != nil {
 			return err
 		}
-		if *root == "" {
-			return errUsage
+		opts := tuning.InstallOptions{IncludeRecommended: *recommended, LiveRoot: *liveRoot, ApprovedDigest: *approve}
+		if *liveRoot {
+			s, inv, _, err := live()
+			if err != nil {
+				return err
+			}
+			st, err := tuning.ReadState(ctx, s, inv, p)
+			s.Close()
+			if err != nil {
+				return err
+			}
+			opts.Target = &st
 		}
-		rep, err := e.Install(*root, p, tuning.InstallOptions{IncludeRecommended: *recommended, LiveRoot: *liveRoot})
+		rep, err := e.Install(*root, p, opts)
 		if err != nil {
 			return err
 		}

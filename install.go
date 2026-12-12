@@ -32,6 +32,12 @@ const (
 
 // InstallOptions control Install.
 type InstallOptions struct {
+	// ApprovedDigest must equal the plan's Digest, as for Apply.
+	ApprovedDigest string
+	// Target is the running system's state (ReadState) and is required
+	// with LiveRoot: the plan must have been made for this host, release
+	// and hardware.
+	Target *SystemState
 	// IncludeRecommended also writes recommendations, commented out.
 	IncludeRecommended bool
 	// LiveRoot must be set to install into "/": the running system's
@@ -63,7 +69,8 @@ type InstallReport struct {
 // Install stages a plan's boot configuration under root: loader tunables
 // in LoaderDropIn, runtime settings (so they survive a restart) in a
 // managed block of SysctlLocal, keeping every other line of that file.
-// Plans are checked as for Apply.
+// Plans are checked and approved as for Apply; installing into "/" also
+// checks the plan was made for the running host, release and hardware.
 //
 // root must be an absolute path; "/" needs InstallOptions.LiveRoot.
 // Paths below root may not be symbolic links. Each file is written to a
@@ -80,8 +87,19 @@ func (e *Engine) Install(root string, p Plan, opts InstallOptions) (InstallRepor
 	if root == "" || !filepath.IsAbs(root) {
 		return rep, fmt.Errorf("%w: install root %q must be an absolute path", ErrInvalid, root)
 	}
-	if filepath.Clean(root) == "/" && !opts.LiveRoot {
-		return rep, fmt.Errorf("%w: installing into the running system needs LiveRoot", ErrPermission)
+	if opts.ApprovedDigest == "" || opts.ApprovedDigest != p.Digest {
+		return rep, fmt.Errorf("%w: install needs the plan's digest %s as approval", ErrPermission, p.Digest)
+	}
+	if filepath.Clean(root) == "/" {
+		if !opts.LiveRoot {
+			return rep, fmt.Errorf("%w: installing into the running system needs LiveRoot", ErrPermission)
+		}
+		if opts.Target == nil {
+			return rep, fmt.Errorf("%w: installing into the running system needs its state to check the plan against", ErrInvalid)
+		}
+		if d := e.Diff(*opts.Target, p); len(d.Mismatches) > 0 {
+			return rep, fmt.Errorf("%w: %s", ErrConflict, d.Mismatches[0])
+		}
 	}
 	r, err := os.OpenRoot(root)
 	if err != nil {

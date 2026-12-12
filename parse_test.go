@@ -1,6 +1,8 @@
 package tuning
 
 import (
+	"bytes"
+	"encoding/json"
 	"errors"
 	"os"
 	"strings"
@@ -61,6 +63,24 @@ func TestParseCapabilitiesAndPlan(t *testing.T) {
 	p, err := ParsePlan(g)
 	if err != nil || p.ID == "" || len(p.Settings) == 0 {
 		t.Fatal(err)
+	}
+	// Only the canonical form is read: no duplicate, reordered or
+	// differently cased keys, whatever whitespace.
+	var compact bytes.Buffer
+	json.Compact(&compact, g)
+	if _, err := ParsePlan(compact.Bytes()); err != nil {
+		t.Errorf("compact form refused: %v", err)
+	}
+	for name, doc := range map[string]string{
+		"duplicate key": strings.Replace(string(g), `"feasible": true,`, `"feasible": false, "feasible": true,`, 1),
+		"key case":      strings.Replace(string(g), `"feasible":`, `"Feasible":`, 1),
+		"reordered":     strings.Replace(strings.Replace(string(g), `"role": "api-gateway",`, ``, 1), `"feasible": true,`, `"feasible": true, "role": "api-gateway",`, 1),
+		"escaped":       strings.Replace(string(g), `"api-gateway"`, `"api\u002dgateway"`, 1),
+		"yaml":          "id: x\n",
+	} {
+		if _, err := ParsePlan([]byte(doc)); !errors.Is(err, ErrInvalid) {
+			t.Errorf("%s accepted: %v", name, err)
+		}
 	}
 	for _, bad := range []string{`"risk": "low"`, `"status": "satisfied"`, `"phase": "loader"`, `"reversibility": "reboot"`} {
 		k := strings.SplitN(bad, ":", 2)[0]

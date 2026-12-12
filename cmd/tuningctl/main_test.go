@@ -197,11 +197,14 @@ func TestApplyCommands(t *testing.T) {
 	mustRun("verify", "--plan", planPath, "--hardware", hwFile)
 
 	root := t.TempDir()
-	mustRun("install", "--plan", planPath, "--root", root)
+	if err := run(ctx, []string{"install", "--plan", planPath, "--root", root}, &out); !errors.Is(err, errUsage) {
+		t.Errorf("install without approval: %v", err)
+	}
+	mustRun("install", "--plan", planPath, "--root", root, "--approve", plan.Digest)
 	if b, _ := os.ReadFile(filepath.Join(root, tuning.SysctlLocal)); !strings.Contains(string(b), "\nkern.ipc.soacceptqueue=2600\n") {
 		t.Errorf("%s", b)
 	}
-	if err := run(ctx, []string{"install", "--plan", planPath, "--root", "/"}, &out); !errors.Is(err, tuning.ErrPermission) {
+	if err := run(ctx, []string{"install", "--plan", planPath, "--root", "/", "--approve", plan.Digest}, &out); !errors.Is(err, tuning.ErrPermission) {
 		t.Errorf("live root: %v", err)
 	}
 

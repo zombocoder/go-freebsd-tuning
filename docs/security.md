@@ -33,8 +33,14 @@
   or process limits, and never restarts anything. Parameters the kernel
   only raises (`kern.ipc.maxsockets`, `kern.ipc.nmbclusters`) are undone
   by a restart.
-- **Boot files.** `Install` writes only under an explicit absolute root;
-  `/` needs `InstallOptions.LiveRoot`. It refuses symbolic links on the
+- **Plan files are read in canonical form only.** `ParsePlan` refuses
+  duplicate keys, keys in another case or order, and other encodings of
+  the same values, so the plan read is exactly the plan whose digest was
+  approved, whatever another JSON reader would make of the file.
+- **Boot files.** `Install` needs the same digest approval as `Apply`
+  and writes only under an explicit absolute root; `/` needs
+  `InstallOptions.LiveRoot` and the running system's state, which must
+  match the plan's host, release and hardware. It refuses symbolic links on the
   path, files it does not own and malformed managed blocks, keeps every
   line outside its block, can require the reviewed file hashes, and
   writes through a temporary file, fsync, rename and directory fsync.

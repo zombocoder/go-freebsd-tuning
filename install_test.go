@@ -17,7 +17,7 @@ func rebootPlan(t *testing.T) Plan {
 func TestInstallFreshRoot(t *testing.T) {
 	root := t.TempDir()
 	plan := rebootPlan(t)
-	rep, err := NewEngine().Install(root, plan, InstallOptions{})
+	rep, err := NewEngine().Install(root, plan, InstallOptions{ApprovedDigest: plan.Digest})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -40,7 +40,7 @@ func TestInstallFreshRoot(t *testing.T) {
 		}
 	}
 	// Second install: nothing changes.
-	rep, err = NewEngine().Install(root, plan, InstallOptions{})
+	rep, err = NewEngine().Install(root, plan, InstallOptions{ApprovedDigest: plan.Digest})
 	if err != nil || rep.Files[0].Changed || rep.Files[1].Changed {
 		t.Errorf("%v %+v", err, rep)
 	}
@@ -52,7 +52,8 @@ func TestInstallKeepsForeignLines(t *testing.T) {
 	own := "# local\nnet.inet.ip.forwarding=1\n"
 	path := filepath.Join(root, SysctlLocal)
 	os.WriteFile(path, []byte(own+blockBegin+"\nold=1\n"+blockEnd+"\nvfs.zfs.foo=2"), 0o600)
-	if _, err := NewEngine().Install(root, rebootPlan(t), InstallOptions{}); err != nil {
+	plan := rebootPlan(t)
+	if _, err := NewEngine().Install(root, plan, InstallOptions{ApprovedDigest: plan.Digest}); err != nil {
 		t.Fatal(err)
 	}
 	b, _ := os.ReadFile(path)
@@ -68,19 +69,29 @@ func TestInstallKeepsForeignLines(t *testing.T) {
 func TestInstallRefuses(t *testing.T) {
 	e := NewEngine()
 	plan := rebootPlan(t)
-	if _, err := e.Install("", plan, InstallOptions{}); !errors.Is(err, ErrInvalid) {
+	if _, err := e.Install("", plan, InstallOptions{ApprovedDigest: plan.Digest}); !errors.Is(err, ErrInvalid) {
 		t.Error("empty root", err)
 	}
-	if _, err := e.Install("relative", plan, InstallOptions{}); !errors.Is(err, ErrInvalid) {
+	if _, err := e.Install("relative", plan, InstallOptions{ApprovedDigest: plan.Digest}); !errors.Is(err, ErrInvalid) {
 		t.Error("relative root", err)
 	}
-	if _, err := e.Install("/", plan, InstallOptions{}); !errors.Is(err, ErrPermission) {
+	if _, err := e.Install("/", plan, InstallOptions{ApprovedDigest: plan.Digest}); !errors.Is(err, ErrPermission) {
 		t.Error("live root", err)
+	}
+	if _, err := e.Install(t.TempDir(), plan, InstallOptions{}); !errors.Is(err, ErrPermission) {
+		t.Error("no approval", err)
+	}
+	if _, err := e.Install("/", plan, InstallOptions{ApprovedDigest: plan.Digest, LiveRoot: true}); !errors.Is(err, ErrInvalid) {
+		t.Error("live root without state", err)
+	}
+	other := SystemState{HostID: "sha256:other", OSRelDate: plan.TargetOSRelDate, Fingerprint: plan.TargetFingerprint}
+	if _, err := e.Install("/", plan, InstallOptions{ApprovedDigest: plan.Digest, LiveRoot: true, Target: &other}); !errors.Is(err, ErrConflict) {
+		t.Error("live root of another host", err)
 	}
 	bad := plan
 	bad.Settings = append([]Setting(nil), plan.Settings...)
 	bad.Settings[0].After.Int++
-	if _, err := e.Install(t.TempDir(), bad, InstallOptions{}); !errors.Is(err, ErrInvalid) {
+	if _, err := e.Install(t.TempDir(), bad, InstallOptions{ApprovedDigest: bad.Digest}); !errors.Is(err, ErrInvalid) {
 		t.Error("tampered plan", err)
 	}
 
@@ -88,7 +99,7 @@ func TestInstallRefuses(t *testing.T) {
 	root := t.TempDir()
 	os.MkdirAll(filepath.Join(root, "boot/loader.conf.d"), 0o755)
 	os.WriteFile(filepath.Join(root, LoaderDropIn), []byte("hand written\n"), 0o644)
-	if _, err := e.Install(root, plan, InstallOptions{}); !errors.Is(err, ErrConflict) {
+	if _, err := e.Install(root, plan, InstallOptions{ApprovedDigest: plan.Digest}); !errors.Is(err, ErrConflict) {
 		t.Error("foreign drop-in", err)
 	}
 	if _, err := os.Stat(filepath.Join(root, SysctlLocal)); err == nil {
@@ -99,7 +110,7 @@ func TestInstallRefuses(t *testing.T) {
 	root = t.TempDir()
 	os.MkdirAll(filepath.Join(root, "real"), 0o755)
 	os.Symlink("real", filepath.Join(root, "etc"))
-	if _, err := e.Install(root, plan, InstallOptions{}); !errors.Is(err, ErrConflict) {
+	if _, err := e.Install(root, plan, InstallOptions{ApprovedDigest: plan.Digest}); !errors.Is(err, ErrConflict) {
 		t.Error("symlinked dir", err)
 	}
 	root = t.TempDir()
@@ -107,7 +118,7 @@ func TestInstallRefuses(t *testing.T) {
 	outside := filepath.Join(t.TempDir(), "victim")
 	os.WriteFile(outside, []byte("x"), 0o644)
 	os.Symlink(outside, filepath.Join(root, SysctlLocal))
-	if _, err := e.Install(root, plan, InstallOptions{}); !errors.Is(err, ErrConflict) {
+	if _, err := e.Install(root, plan, InstallOptions{ApprovedDigest: plan.Digest}); !errors.Is(err, ErrConflict) {
 		t.Error("symlinked file", err)
 	}
 	if b, _ := os.ReadFile(outside); string(b) != "x" {
@@ -119,17 +130,17 @@ func TestInstallRefuses(t *testing.T) {
 		root = t.TempDir()
 		os.MkdirAll(filepath.Join(root, "etc"), 0o755)
 		os.WriteFile(filepath.Join(root, SysctlLocal), []byte(content), 0o644)
-		if _, err := e.Install(root, plan, InstallOptions{}); !errors.Is(err, ErrConflict) {
+		if _, err := e.Install(root, plan, InstallOptions{ApprovedDigest: plan.Digest}); !errors.Is(err, ErrConflict) {
 			t.Errorf("%q: %v", content, err)
 		}
 	}
 
 	// Changed since review.
 	root = t.TempDir()
-	if _, err := e.Install(root, plan, InstallOptions{Expected: map[string]string{SysctlLocal: "sha256:00"}}); !errors.Is(err, ErrConflict) {
+	if _, err := e.Install(root, plan, InstallOptions{ApprovedDigest: plan.Digest, Expected: map[string]string{SysctlLocal: "sha256:00"}}); !errors.Is(err, ErrConflict) {
 		t.Error("expected hash", err)
 	}
-	if _, err := e.Install(root, plan, InstallOptions{Expected: map[string]string{SysctlLocal: ""}}); err != nil {
+	if _, err := e.Install(root, plan, InstallOptions{ApprovedDigest: plan.Digest, Expected: map[string]string{SysctlLocal: ""}}); err != nil {
 		t.Error("absent as expected", err)
 	}
 }
