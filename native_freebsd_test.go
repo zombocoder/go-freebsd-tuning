@@ -65,6 +65,12 @@ func liveHost(t *testing.T, s *sysctl.Client) Profile {
 	p := hostProfile(t)
 	p.Hardware, p.Target = inv, c
 	p.Interfaces = nil
+	// A load any machine, including a small CI VM, can carry.
+	w := &p.Workload
+	w.IngressMbps, w.EgressMbps, w.PerFlowMbps = 100, 100, 10
+	w.Clients, w.Backends, w.ConnectionsPerSecond, w.RequestsPerSecond, w.TLSHandshakesPerSecond = 1000, 500, 100, 1000, 50
+	w.Workers = 2
+	p.Constraints.ReservedMemoryBytes = 256 << 20
 	return p
 }
 
@@ -82,6 +88,9 @@ func TestNativeDiffAndDryRun(t *testing.T) {
 	plan, err := e.Calculate(ctx, p)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if !plan.Feasible {
+		t.Fatalf("infeasible on this machine: %+v", plan.Issues)
 	}
 	again := liveHost(t, s)
 	if Fingerprint(again.Hardware) != plan.TargetFingerprint || again.Target.HostID != plan.TargetHostID {
