@@ -59,7 +59,8 @@ func TestExportRejectsInjection(t *testing.T) {
 	v := sysctl.Value{Kind: sysctl.KindInt, Int: 1}
 	plan := Plan{ID: "sha256:x\nkern.securelevel=-1", Feasible: true, Settings: []Setting{
 		{Key: "kern.maxfiles\nkern.securelevel", RuleID: "evil", Status: StatusChange, Phase: PhaseRuntime, After: v, Reason: "x\nkern.securelevel=-1"},
-		{Key: "kern.maxfiles", RuleID: "r\n", Status: StatusChange, Phase: PhaseRuntime, After: v, Reason: "line one\r\nkern.securelevel=-1", Evidence: "\x00"},
+		{Key: "kern.maxfiles", RuleID: "r\n", Status: StatusChange, Phase: PhaseRuntime, After: v, Reason: "line one\r\nkern.securelevel=-1", Evidence: "\x00",
+			Risk: "low\nkern.securelevel=-1", Before: sysctl.Value{Kind: sysctl.KindString, Text: "\nkern.securelevel=-1"}},
 		{Key: "kern.ostype", Status: StatusChange, Phase: PhaseRuntime, After: sysctl.Value{Kind: sysctl.KindString, Text: "x\nkern.securelevel=-1"}},
 		{Key: "kern.x;y", Status: StatusChange, Phase: PhaseLoader, After: v},
 	}}

@@ -75,7 +75,7 @@ func Export(p Plan, format ExportFormat, opts ExportOptions) ([]byte, []ExportSk
 			skips = append(skips, ExportSkip{Key: s.Key, Reason: err.Error()})
 			continue
 		}
-		fmt.Fprintf(&out, "\n# %s (%s, %s risk): %s\n", comment(s.RuleID), s.Status, s.Risk, comment(s.Reason))
+		fmt.Fprintf(&out, "\n# %s (%s, %s risk): %s\n", comment(s.RuleID), comment(string(s.Status)), comment(string(s.Risk)), comment(s.Reason))
 		fmt.Fprintf(&out, "# was %s; %s\n", comment(s.Before.String()), comment(s.Evidence))
 		if !active {
 			out.WriteString("#")

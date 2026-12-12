@@ -62,6 +62,16 @@ func TestParseCapabilitiesAndPlan(t *testing.T) {
 	if err != nil || p.ID == "" || len(p.Settings) == 0 {
 		t.Fatal(err)
 	}
+	for _, bad := range []string{`"risk": "low"`, `"status": "satisfied"`, `"phase": "loader"`, `"reversibility": "reboot"`} {
+		k := strings.SplitN(bad, ":", 2)[0]
+		doc := strings.Replace(string(g), bad, k+`: "x\ny"`, 1)
+		if doc == string(g) {
+			t.Fatalf("golden lacks %s", bad)
+		}
+		if _, err := ParsePlan([]byte(doc)); !errors.Is(err, ErrInvalid) {
+			t.Errorf("%s accepted: %v", k, err)
+		}
+	}
 }
 
 func FuzzParseProfile(f *testing.F) {

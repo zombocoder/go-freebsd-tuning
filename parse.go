@@ -28,10 +28,24 @@ func ParseCapabilities(data []byte) (Capabilities, error) {
 	return c, parseStrict(data, &c)
 }
 
-// ParsePlan decodes a plan from JSON.
+// ParsePlan decodes a plan from JSON and rejects settings whose status,
+// phase, risk or reversibility is not one this package defines.
 func ParsePlan(data []byte) (Plan, error) {
 	var p Plan
-	return p, parseStrict(data, &p)
+	if err := parseStrict(data, &p); err != nil {
+		return p, err
+	}
+	for i, s := range p.Settings {
+		_, phase := phaseOrder[s.Phase]
+		switch {
+		case s.Status != StatusChange && s.Status != StatusRecommend && s.Status != StatusSatisfied,
+			!phase,
+			s.Risk != RiskLow && s.Risk != RiskMedium && s.Risk != RiskHigh,
+			s.Reversibility != Reversible && s.Reversibility != RebootToUndo && s.Reversibility != Irreversible:
+			return p, fmt.Errorf("%w: settings[%d]: unknown status, phase, risk or reversibility", ErrInvalid, i)
+		}
+	}
+	return p, nil
 }
 
 // parseStrict decodes JSON, or YAML converted to JSON (YAML anchors and
