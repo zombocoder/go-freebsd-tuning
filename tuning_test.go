@@ -375,6 +375,34 @@ func TestHostPlanKeepsSufficientValues(t *testing.T) {
 	}
 }
 
+func TestMaxsocketsBoundedByMaxfiles(t *testing.T) {
+	// The kernel accepts kern.ipc.maxsockets only up to kern.maxfiles, so
+	// the socket rule must see the planned maxfiles.
+	c, err := NewCatalog("t", fixedRule{id: "fd.maxfiles", key: "kern.maxfiles", v: 200000}, ruleByID(t, "sockets.maxsockets"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan := mustPlan(t, specExample(), WithCatalog(c))
+	if plan.Budget.Sockets.High <= 200000 || hasIssue(plan, "exceeds-dependency") == nil || setting(plan, "kern.ipc.maxsockets") != nil {
+		t.Errorf("maxsockets above planned maxfiles: %+v", plan.Issues)
+	}
+	plan = mustPlan(t, specExample())
+	ms, mf := setting(plan, "kern.ipc.maxsockets"), setting(plan, "kern.maxfiles")
+	if ms == nil || mf == nil || ms.After.Int > mf.After.Int {
+		t.Errorf("maxsockets %+v, maxfiles %+v", ms, mf)
+	}
+}
+
+func ruleByID(t *testing.T, id string) Rule {
+	for _, r := range DefaultCatalog().rules {
+		if r.ID() == id {
+			return r
+		}
+	}
+	t.Fatalf("no rule %s", id)
+	return nil
+}
+
 func TestPerWorkerNeverAggregate(t *testing.T) {
 	p := specExample()
 	p.Workload.Workers = 2 // 187,500 connections each: above the current 90,000

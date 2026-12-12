@@ -41,11 +41,13 @@ func DefaultCatalog() *Catalog {
 			},
 		},
 		raiseRule{
-			meta: RuleMeta{ID: "sockets.maxsockets", Domain: "sockets", Keys: []string{"kern.ipc.maxsockets"}, Verification: Unverified, Risk: RiskLow,
+			meta: RuleMeta{ID: "sockets.maxsockets", Domain: "sockets", Keys: []string{"kern.ipc.maxsockets"}, DependsOn: []string{"fd.maxfiles"}, Verification: Unverified, Risk: RiskLow,
 				Description: "socket zone limit covers the socket budget",
-				References:  []string{"sys/kern/uipc_socket.c"}},
+				// sysctl_maxsockets accepts only increases up to kern.maxfiles.
+				References: []string{"sys/kern/uipc_socket.c:sysctl_maxsockets"}},
 			key:       "kern.ipc.maxsockets",
 			raiseOnly: true,
+			below:     "kern.maxfiles",
 			need: func(e EvaluationContext) (uint64, string, bool) {
 				return e.Budget.Sockets.High, "sockets (high case): " + e.Budget.Sockets.Basis, e.Budget.Sockets.Known
 			},
