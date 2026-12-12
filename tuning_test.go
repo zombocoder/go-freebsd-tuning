@@ -76,7 +76,7 @@ func synthetic(cpus int, ram uint64) Profile {
 			Crypto: hw.CryptoInfo{Instructions: []string{"aes"}},
 		},
 		Target: Capabilities{
-			OSRelease: "15.1-RELEASE", OSRelDate: 1501000, MachineArch: "amd64",
+			OSRelease: "15.1-RELEASE", OSRelDate: 1501000, MachineArch: "amd64", HostID: testHostID,
 			Sysctls: map[string]SysctlCap{
 				"kern.maxfiles":            sc(sysctl.KindInt, true, true, 100000),
 				"kern.maxfilesperproc":     sc(sysctl.KindInt, true, true, 90000),
@@ -705,6 +705,7 @@ func TestCapture(t *testing.T) {
 	tr := sysctltest.New()
 	tr.AddString("kern.osrelease", "15.1-RELEASE", sysctl.FlagRead)
 	tr.AddInt("kern.osreldate", sysctl.KindInt, 1501000, sysctl.FlagRead)
+	tr.AddString("kern.hostuuid", "00000000-0000-0000-0000-000000000000", sysctl.FlagRead)
 	tr.AddString("hw.machine_arch", "amd64", sysctl.FlagRead)
 	tr.AddInt("kern.maxfiles", sysctl.KindInt, 1000, sysctl.FlagRead|sysctl.FlagWrite|sysctl.FlagTunable)
 	tr.AddInt("net.inet.tcp.tcbhashsize", sysctl.KindInt, 512, sysctl.FlagRead|sysctl.FlagTunable)

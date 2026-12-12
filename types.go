@@ -267,7 +267,12 @@ type Plan struct {
 	SchemaVersion      string              `json:"schema_version"`
 	RuleSetVersion     string              `json:"rule_set_version"`
 	TargetFingerprint  string              `json:"target_fingerprint"`
+	TargetHostID       string              `json:"target_host_id,omitempty"` // Capabilities.HostID
+	TargetRelease      string              `json:"target_release,omitempty"`
+	TargetOSRelDate    int64               `json:"target_os_reldate,omitempty"`
 	Role               Role                `json:"role"`
+	Workload           Workload            `json:"workload"`    // the cluster load the node is sized for
+	Constraints        Constraints         `json:"constraints"` // the operator's limits the gates applied
 	Feasible           bool                `json:"feasible"`
 	Settings           []Setting           `json:"settings"`
 	KernelRequirements []KernelRequirement `json:"kernel_requirements"`
@@ -278,4 +283,8 @@ type Plan struct {
 	Assumptions        []Assumption        `json:"assumptions"`
 	Issues             []Issue             `json:"issues"`
 	RebootRequired     bool                `json:"reboot_required"`
+	// Digest is the sha256 of the plan's canonical JSON with Digest
+	// empty. Apply requires the approver to name it, so a plan edited
+	// after approval is refused.
+	Digest string `json:"digest"`
 }

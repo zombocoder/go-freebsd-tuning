@@ -23,6 +23,12 @@
 // Export renders a plan for sysctl.conf or loader.conf; ParseProfile reads
 // a profile from strict JSON or YAML.
 //
+// Applying is separate and explicit: CheckPlan, Diff and a dry run of
+// Apply only read; Apply writes a plan's runtime settings only when given
+// the plan's Digest as approval and the plan still matches the host,
+// release, hardware and current values; Verify confirms them; Install
+// stages boot files under a target root. Nothing here restarts a system.
+//
 //	e := tuning.NewEngine()
 //	plan, err := e.Calculate(ctx, profile)
 //	fmt.Println(e.Explain(plan).Summary)

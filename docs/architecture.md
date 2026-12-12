@@ -64,3 +64,24 @@ CPU, usable CPUs, memory, NIC identities, queues and capabilities, disks,
 crypto). Counters, free memory, link state and timestamps are excluded so
 rediscovering an unchanged machine gives the same ID.
 `TargetFingerprint` hashes only the hardware identity.
+
+## Applying
+
+`Apply` is a pipeline of read-only checks followed by one guarded batch:
+
+1. `CheckPlan`: digest, schema and rule set, then every `change` against
+   the catalog and the plan's `Constraints` (verified for the release,
+   owned key, risk, phase, integer raise).
+2. Approval: `ApplyOptions.ApprovedDigest` must be the plan's `Digest`
+   (not needed for a dry run).
+3. `ReadState` and `Diff`: host ID, `kern.osreldate`, hardware
+   fingerprint and current values. Any mismatch, or a value that holds
+   neither the plan's before nor after value, stops here (`ErrConflict`).
+4. One `sysctl.Apply` batch of the pending runtime changes, in plan
+   order, with `Expected` set to the before value, read-back and
+   rollback. Values already at their after value are skipped, so a
+   repeat is a no-op.
+
+Loader tunables never go through `Apply`; `Install` stages them, with the
+runtime settings, in boot files under a target root, and `Verify` reports
+them as `pending-reboot` until the machine has restarted.

@@ -1,9 +1,36 @@
 {
-  "id": "sha256:6fa9fff4dbcedc73e9816418a3f1872618019c2f5635d01c6a438f9d3a2e8a27",
+  "id": "sha256:d73db14878f0e495a26a05b614ef01dba7da347f8e29e02a44803302c5d1fe3b",
   "schema_version": "1",
   "rule_set_version": "2026.12.0",
   "target_fingerprint": "sha256:668fc591f73471e487aca1f090961e70b2f3e0dbd31544aaf1b873193c3535cb",
+  "target_host_id": "sha256:12b9377cbe7e5c94e8a70d9d23929523d14afa954793130f8a3959c7b849aca8",
+  "target_release": "15.1-RELEASE-p8",
+  "target_os_reldate": 1501000,
   "role": "api-gateway",
+  "workload": {
+    "ingress_mbps": 900,
+    "egress_mbps": 900,
+    "mean_frame_bytes": 800,
+    "mtu": 1500,
+    "clients": 20000,
+    "backends": 10000,
+    "connections_per_second": 2000,
+    "requests_per_second": 15000,
+    "mean_request_bytes": 1024,
+    "mean_response_bytes": 8192,
+    "rtt_ms": 20,
+    "per_flow_mbps": 100,
+    "tls_termination": true,
+    "tls_handshakes_per_second": 1000,
+    "proxy_mode": "http",
+    "ha_mode": "active-passive",
+    "workers": 8,
+    "headroom_basis_points": 3000
+  },
+  "constraints": {
+    "reserved_memory_bytes": 8589934592,
+    "max_risk": "low"
+  },
   "feasible": true,
   "settings": [
     {
@@ -495,5 +522,6 @@
       "message": "em0 (em): 1 RX queues for 8 usable CPUs; driver defaults kept (overrides are pre-driver and adapter-specific)"
     }
   ],
-  "reboot_required": false
+  "reboot_required": false,
+  "digest": "sha256:194f96cb8dab4012910e3ac21223f544d2221b20f1aaa922f458a5b1bbfbeda3"
 }

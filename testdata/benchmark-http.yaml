@@ -1,0 +1,20 @@
+# Example benchmark import (values are illustrative, not a measurement).
+schema_version: "1"
+tool: http
+tool_version: wrk 4.2.0
+target_fingerprint: "sha256:668fc591f73471e487aca1f090961e70b2f3e0dbd31544aaf1b873193c3535cb"
+os_release: 15.1-RELEASE-p8
+driver: em
+workload:
+  direction: bidirectional
+  protocol: http/1.1
+  tls_cipher: TLS_AES_128_GCM_SHA256
+  connections: 20000
+  request_bytes: 1024
+  response_bytes: 8192
+  warmup_seconds: 10
+  duration_seconds: 60
+runs:
+  - {throughput_mbps: 930, requests_per_second: 14100, latency_p50_us: 900, latency_p95_us: 2100, latency_p99_us: 4800, cpu_percent: 61}
+  - {throughput_mbps: 940, requests_per_second: 14300, latency_p50_us: 880, latency_p95_us: 2050, latency_p99_us: 4700, cpu_percent: 60}
+  - {throughput_mbps: 945, requests_per_second: 14250, latency_p50_us: 890, latency_p95_us: 2000, latency_p99_us: 4900, cpu_percent: 62}

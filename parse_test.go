@@ -86,3 +86,27 @@ func FuzzParseProfile(f *testing.F) {
 		NewEngine().Calculate(ctx, p)
 	})
 }
+
+// FuzzPlanFile feeds arbitrary plan files to everything that reads them.
+func FuzzPlanFile(f *testing.F) {
+	g, _ := os.ReadFile("testdata/golden/plan-api-gateway-host.json")
+	f.Add(g)
+	f.Fuzz(func(t *testing.T, b []byte) {
+		p, err := ParsePlan(b)
+		if err != nil {
+			return
+		}
+		e := NewEngine()
+		e.CheckPlan(p)
+		e.Explain(p)
+		for _, fm := range []ExportFormat{FormatLoaderConf, FormatSysctlConf} {
+			out, _, _ := Export(p, fm, ExportOptions{IncludeRecommended: true})
+			for _, line := range strings.Split(string(out), "\n") {
+				if line != "" && !strings.HasPrefix(line, "#") && strings.Count(line, "=") != 1 {
+					t.Fatalf("bad line %q", line)
+				}
+			}
+		}
+		CheckPair(p, p)
+	})
+}

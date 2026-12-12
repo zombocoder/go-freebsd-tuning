@@ -34,8 +34,19 @@ uses [Semantic Versioning](https://semver.org/).
 - `Export` to `loader.conf` and `sysctl.conf`, with optional commented
   recommendations; injection-safe.
 - `ParseProfile`, `ParseCapabilities`, `ParsePlan`: strict JSON or YAML.
+- Plans bound to a host (`TargetHostID`, sha256 of `kern.hostuuid`),
+  release and hardware, carrying their `Workload`, `Constraints` and a
+  content `Digest`.
+- `CheckPlan`, `ReadState`, `Diff`, `Apply` (runtime settings only,
+  approved by digest, stale-plan check, guarded writes, read-back,
+  rollback, per-setting outcome and recovery) and `Verify`.
+- `Install`: loader drop-in and a managed `sysctl.conf.local` block
+  written atomically under an explicit target root.
+- Benchmark import (`ParseBenchmark`), `Compare` and `CompareToPlan`.
+- `CheckPair` for HA pairs.
 - Deterministic plans with a content-addressed ID and a hardware
   fingerprint; `Explain`.
-- `tuningctl capture | calculate | explain | export`; `calculate` takes
+- `tuningctl capture | calculate | explain | export | validate | diff |
+  apply | verify | install | compare | pair`; `calculate` takes
   `--hardware` and `--capabilities` to combine a workload file with
   machine facts.

@@ -4,6 +4,21 @@
 //	tuningctl calculate --profile FILE [--hardware FILE] [--capabilities FILE] [--output FILE]
 //	tuningctl explain --plan FILE
 //	tuningctl export --plan FILE --format loader.conf|sysctl.conf [--recommended] [--output FILE]
+//	tuningctl validate --plan FILE
+//	tuningctl diff --plan FILE [--hardware FILE]                 (read-only)
+//	tuningctl apply --plan FILE --dry-run [--hardware FILE]
+//	tuningctl apply --plan FILE --approve DIGEST [--hardware FILE]
+//	tuningctl verify --plan FILE [--hardware FILE]               (read-only)
+//	tuningctl install --plan FILE --root DIR [--live-root] [--recommended]
+//	tuningctl compare --baseline FILE --result FILE [--plan FILE]
+//	tuningctl pair --plan FILE --peer FILE
+//
+// diff, apply and verify act on this machine: they read kern.hostuuid,
+// the release and the hardware (discovered unless --hardware is given)
+// and refuse a plan made elsewhere. apply writes only runtime settings,
+// and only with the plan's digest as --approve; install writes boot
+// files under --root and never restarts anything. validate, verify and
+// pair exit 1 when their check fails.
 //
 // Profiles may be JSON or YAML. --hardware (a go-freebsd-hw inventory) and
 // --capabilities (tuningctl capture output) replace the profile's
@@ -33,6 +48,13 @@ const usage = `usage:
   tuningctl calculate --profile FILE [--hardware FILE] [--capabilities FILE] [--output FILE]
   tuningctl explain --plan FILE
   tuningctl export --plan FILE --format loader.conf|sysctl.conf [--recommended] [--output FILE]
+  tuningctl validate --plan FILE
+  tuningctl diff --plan FILE [--hardware FILE]
+  tuningctl apply --plan FILE (--dry-run | --approve DIGEST) [--hardware FILE]
+  tuningctl verify --plan FILE [--hardware FILE]
+  tuningctl install --plan FILE --root DIR [--live-root] [--recommended]
+  tuningctl compare --baseline FILE --result FILE [--plan FILE]
+  tuningctl pair --plan FILE --peer FILE
 `
 
 var errUsage = errors.New("bad usage")
@@ -69,6 +91,18 @@ var capture = func(ctx context.Context) (tuning.Capabilities, error) {
 	return tuning.Capture(ctx, s, tuning.CaptureNames(tuning.DefaultCatalog()))
 }
 
+// openSystem and discover are replaced in tests.
+var openSystem = func() (*sysctl.Client, error) { return sysctl.New() }
+
+var discover = func(ctx context.Context) (hw.Inventory, error) {
+	h, err := hw.New()
+	if err != nil {
+		return hw.Inventory{}, err
+	}
+	defer h.Close()
+	return h.Discover(ctx, hw.DiscoverOptions{})
+}
+
 func run(ctx context.Context, args []string, stdout io.Writer) error {
 	if len(args) == 0 {
 		return errUsage
@@ -83,6 +117,13 @@ func run(ctx context.Context, args []string, stdout io.Writer) error {
 	planFile := fs.String("plan", "", "plan JSON")
 	format := fs.String("format", "", "export format: loader.conf or sysctl.conf")
 	recommended := fs.Bool("recommended", false, "also export recommendations, commented out")
+	dryRun := fs.Bool("dry-run", false, "check and report, write nothing")
+	approve := fs.String("approve", "", "the plan digest the approver reviewed")
+	root := fs.String("root", "", "target root for boot files")
+	liveRoot := fs.Bool("live-root", false, "allow --root / (the running system)")
+	baseline := fs.String("baseline", "", "baseline benchmark")
+	result := fs.String("result", "", "result benchmark")
+	peer := fs.String("peer", "", "the HA peer's plan")
 	if err := fs.Parse(rest); err != nil || fs.NArg() != 0 {
 		return errUsage
 	}
@@ -101,7 +142,154 @@ func run(ctx context.Context, args []string, stdout io.Writer) error {
 		return writeBytes(append(b, '\n'))
 	}
 	e := tuning.NewEngine()
+	readPlan := func() (tuning.Plan, error) {
+		if *planFile == "" {
+			return tuning.Plan{}, errUsage
+		}
+		return readDoc(*planFile, tuning.ParsePlan)
+	}
+	// live opens this machine for diff, apply and verify.
+	live := func() (*sysctl.Client, hw.Inventory, tuning.Plan, error) {
+		p, err := readPlan()
+		if err != nil {
+			return nil, hw.Inventory{}, p, err
+		}
+		var inv hw.Inventory
+		if *hardware != "" {
+			inv, err = readDoc(*hardware, parseInventory)
+		} else {
+			inv, err = discover(ctx)
+		}
+		if err != nil {
+			return nil, inv, p, err
+		}
+		s, err := openSystem()
+		return s, inv, p, err
+	}
 	switch cmd {
+	case "validate":
+		p, err := readPlan()
+		if err != nil {
+			return err
+		}
+		v := e.CheckPlan(p)
+		if err := write(v); err != nil {
+			return err
+		}
+		if !v.Valid {
+			return exitCode(1)
+		}
+		return nil
+	case "diff":
+		s, inv, p, err := live()
+		if err != nil {
+			return err
+		}
+		defer s.Close()
+		st, err := tuning.ReadState(ctx, s, inv, p)
+		if err != nil {
+			return err
+		}
+		return write(e.Diff(st, p))
+	case "apply":
+		if *dryRun == (*approve != "") {
+			return errUsage // exactly one of --dry-run and --approve
+		}
+		s, inv, p, err := live()
+		if err != nil {
+			return err
+		}
+		defer s.Close()
+		rep, err := e.Apply(ctx, s, p, tuning.ApplyOptions{Inventory: inv, ApprovedDigest: *approve, DryRun: *dryRun})
+		if werr := write(rep); werr != nil && err == nil {
+			err = werr
+		}
+		return err
+	case "verify":
+		s, inv, p, err := live()
+		if err != nil {
+			return err
+		}
+		defer s.Close()
+		v, err := e.Verify(ctx, s, inv, p)
+		if err != nil {
+			return err
+		}
+		if err := write(v); err != nil {
+			return err
+		}
+		if !v.OK {
+			return exitCode(1)
+		}
+		return nil
+	case "install":
+		p, err := readPlan()
+		if err != nil {
+			return err
+		}
+		if *root == "" {
+			return errUsage
+		}
+		rep, err := e.Install(*root, p, tuning.InstallOptions{IncludeRecommended: *recommended, LiveRoot: *liveRoot})
+		if err != nil {
+			return err
+		}
+		if rep.RebootRequired {
+			fmt.Fprintln(os.Stderr, "tuningctl: loader tunables take effect after a restart; tuningctl never restarts")
+		}
+		return write(rep)
+	case "compare":
+		if *baseline == "" || *result == "" {
+			return errUsage
+		}
+		b, err := readDoc(*baseline, tuning.ParseBenchmark)
+		if err != nil {
+			return err
+		}
+		r, err := readDoc(*result, tuning.ParseBenchmark)
+		if err != nil {
+			return err
+		}
+		c, err := tuning.Compare(b, r)
+		if err != nil {
+			return err
+		}
+		out := struct {
+			tuning.Comparison
+			Plan []tuning.Issue `json:"plan,omitempty"`
+		}{Comparison: c}
+		if *planFile != "" {
+			p, err := readPlan()
+			if err != nil {
+				return err
+			}
+			if out.Plan, err = tuning.CompareToPlan(p, r); err != nil {
+				return err
+			}
+		}
+		return write(out)
+	case "pair":
+		if *peer == "" {
+			return errUsage
+		}
+		a, err := readPlan()
+		if err != nil {
+			return err
+		}
+		b, err := readDoc(*peer, tuning.ParsePlan)
+		if err != nil {
+			return err
+		}
+		issues := tuning.CheckPair(a, b)
+		if err := write(issues); err != nil {
+			return err
+		}
+		for _, i := range issues {
+			if i.Severity == tuning.SeverityError {
+				return exitCode(1)
+			}
+		}
+		return nil
 	case "capture":
 		c, err := capture(ctx)
 		if err != nil {

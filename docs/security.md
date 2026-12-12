@@ -15,8 +15,30 @@
 - **No silent writes.** Rules not verified for the target release, risky changes and reboot-only
   changes are recommendations. Conflicts cancel. The PF state limit and
   process limits are always recommendations for their owners.
-- **Plans are bound** to a hardware fingerprint and a content-addressed
-  ID, so a future apply can refuse a plan made for other hardware or
-  from other inputs.
+- **Approved apply only.** `Apply` writes nothing unless
+  `ApplyOptions.ApprovedDigest` equals the plan's `Digest` (sha256 of its
+  content), so the approver names the exact plan they read and an edited
+  plan is refused. `CheckPlan` re-checks every change against the
+  catalog: the rule exists, owns the key, is verified for the release,
+  the risk is within the plan's constraints, the value is an integer
+  raise. Dry runs need no approval and write nothing.
+- **Plans are bound** to a host (sha256 of `kern.hostuuid`, the UUID is
+  never stored), a release (`kern.osreldate`) and a hardware fingerprint;
+  `Apply` refuses a plan made elsewhere, and a plan whose values changed
+  since planning (stale). Each write is guarded against concurrent
+  change and read back; on failure the call restores what it wrote where
+  the kernel allows, and reports every outcome with recovery steps.
+  Apply is not a transaction.
+- **Runtime only.** `Apply` never writes loader tunables, PF, interfaces
+  or process limits, and never restarts anything. Parameters the kernel
+  only raises (`kern.ipc.maxsockets`, `kern.ipc.nmbclusters`) are undone
+  by a restart.
+- **Boot files.** `Install` writes only under an explicit absolute root;
+  `/` needs `InstallOptions.LiveRoot`. It refuses symbolic links on the
+  path, files it does not own and malformed managed blocks, keeps every
+  line outside its block, can require the reviewed file hashes, and
+  writes through a temporary file, fsync, rename and directory fsync.
+- **Benchmarks are evidence.** Imported results are validated and kept
+  apart from the computed budget; comparisons refuse unlike workloads.
 - **Redaction.** Use `hwctl discover --json --redact` for inventories
   attached to issues.

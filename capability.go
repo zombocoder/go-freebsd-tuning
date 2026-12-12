@@ -2,6 +2,8 @@ package tuning
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"sort"
@@ -14,11 +16,14 @@ import (
 // the kernel objects the memory budget is made of. Capture them from a
 // running system, or load them from JSON to plan for a machine offline.
 type Capabilities struct {
-	OSRelease   string               `json:"os_release,omitempty"`
-	OSRelDate   int64                `json:"os_reldate,omitempty"`
-	MachineArch string               `json:"machine_arch,omitempty"`
-	Sysctls     map[string]SysctlCap `json:"sysctls,omitempty"`
-	ZoneSizes   map[string]uint64    `json:"zone_sizes,omitempty"` // vm.uma.<zone>.size, bytes per item
+	OSRelease   string `json:"os_release,omitempty"`
+	OSRelDate   int64  `json:"os_reldate,omitempty"`
+	MachineArch string `json:"machine_arch,omitempty"`
+	// HostID is the sha256 of kern.hostuuid: it binds a plan to one host
+	// without publishing the UUID.
+	HostID    string               `json:"host_id,omitempty"`
+	Sysctls   map[string]SysctlCap `json:"sysctls,omitempty"`
+	ZoneSizes map[string]uint64    `json:"zone_sizes,omitempty"` // vm.uma.<zone>.size, bytes per item
 }
 
 // SysctlCap is one parameter of the target kernel.
@@ -105,6 +110,9 @@ func Capture(ctx context.Context, s *sysctl.Client, names []string) (Capabilitie
 		return c, fmt.Errorf("tuning: capture: %w", err)
 	}
 	c.MachineArch, _ = s.GetString(ctx, "hw.machine_arch")
+	if c.HostID, err = hostID(ctx, s); err != nil {
+		return c, fmt.Errorf("tuning: capture: %w", err)
+	}
 	c.Sysctls = map[string]SysctlCap{}
 	for _, n := range names {
 		if err := ctx.Err(); err != nil {
@@ -130,4 +138,17 @@ func Capture(ctx context.Context, s *sysctl.Client, names []string) (Capabilitie
 		}
 	}
 	return c, nil
+}
+
+// hostID hashes kern.hostuuid.
+func hostID(ctx context.Context, s *sysctl.Client) (string, error) {
+	u, err := s.GetString(ctx, "kern.hostuuid")
+	if err != nil {
+		return "", err
+	}
+	if u == "" {
+		return "", fmt.Errorf("%w: kern.hostuuid is empty", ErrUnsupported)
+	}
+	sum := sha256.Sum256([]byte(u))
+	return "sha256:" + hex.EncodeToString(sum[:]), nil
 }

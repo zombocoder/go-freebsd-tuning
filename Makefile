@@ -45,6 +45,7 @@ test-race: ## Unit tests with the race detector (Linux/macOS)
 test-fuzz: ## Run every fuzz target for FUZZTIME each
 	$(GOTEST) -run '^$$' -fuzz='^FuzzCalculate$$' -fuzztime=$(FUZZTIME) .
 	$(GOTEST) -run '^$$' -fuzz='^FuzzParseProfile$$' -fuzztime=$(FUZZTIME) .
+	$(GOTEST) -run '^$$' -fuzz='^FuzzPlanFile$$' -fuzztime=$(FUZZTIME) .
 
 bench: ## Run benchmarks
 	$(GOTEST) -run '^$$' -bench=. -benchmem ./...
@@ -66,6 +67,9 @@ lint: fmt-check vet ## fmt-check + vet (+ staticcheck when installed)
 	@if command -v staticcheck >/dev/null 2>&1; then staticcheck ./...; fi
 
 ##@ Remote FreeBSD host
+
+test-live: ## Live apply test: writes kern.ipc.soacceptqueue and restores it (root, test hosts only)
+	$(GOTEST) -c -o tuning.test . && TUNING_LIVE_APPLY=1 ./tuning.test -test.run '^TestNative' -test.v -test.count=1; rc=$$?; rm -f tuning.test; exit $$rc
 
 remote: ## Copy the tree to TEST_HOST and run `make T` there
 	git ls-files -z -co --exclude-standard | COPYFILE_DISABLE=1 tar --null -T - -cf - | \

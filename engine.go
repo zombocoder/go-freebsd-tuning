@@ -162,7 +162,12 @@ func (e *Engine) Calculate(ctx context.Context, p Profile) (Plan, error) {
 		SchemaVersion:      SchemaVersion,
 		RuleSetVersion:     e.catalog.version,
 		TargetFingerprint:  Fingerprint(p.Hardware),
+		TargetHostID:       p.Target.HostID,
+		TargetRelease:      p.Target.OSRelease,
+		TargetOSRelDate:    p.Target.OSRelDate,
 		Role:               p.Role,
+		Workload:           p.Workload,
+		Constraints:        normConstraints(p.Constraints),
 		Settings:           []Setting{},
 		KernelRequirements: []KernelRequirement{},
 		InterfaceChanges:   []InterfaceChange{},
@@ -282,7 +287,17 @@ func (e *Engine) Calculate(ctx context.Context, p Profile) (Plan, error) {
 		return Plan{}, err
 	}
 	plan.ID = id
+	if plan.Digest, err = PlanDigest(plan); err != nil {
+		return Plan{}, err
+	}
 	return plan, nil
+}
+
+// PlanDigest returns the sha256 of the plan's canonical JSON, computed
+// with Digest empty. It is what an approver approves.
+func PlanDigest(p Plan) (string, error) {
+	p.Digest = ""
+	return digest(p)
 }
 
 // gate turns a proposed change into a recommendation when the rule is
@@ -409,6 +424,14 @@ func Fingerprint(inv hw.Inventory) string {
 	return s
 }
 
+func normConstraints(c Constraints) Constraints {
+	c.ProtectedInterfaces = sortedCopy(c.ProtectedInterfaces)
+	if c.MaxRisk == "" {
+		c.MaxRisk = RiskLow
+	}
+	return c
+}
+
 // planID hashes the normalized profile and the catalog version.
 func planID(p Profile, catalog string) (string, error) {
 	ifs := append([]InterfaceProfile(nil), p.Interfaces...)
@@ -418,11 +441,7 @@ func planID(p Profile, catalog string) (string, error) {
 		sort.Slice(v, func(a, b int) bool { return v[a] < v[b] })
 		ifs[i].VLANs = v
 	}
-	cons := p.Constraints
-	cons.ProtectedInterfaces = sortedCopy(cons.ProtectedInterfaces)
-	if cons.MaxRisk == "" {
-		cons.MaxRisk = RiskLow
-	}
+	cons := normConstraints(p.Constraints)
 	return digest(struct {
 		Schema     string             `json:"schema"`
 		Catalog    string             `json:"catalog"`

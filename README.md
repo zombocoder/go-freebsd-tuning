@@ -37,18 +37,21 @@ with the reason, the evidence, the phase and the risk of each.
 Inventories come from [go-freebsd-hw](https://github.com/zombocoder/go-freebsd-hw);
 kernel capabilities from [go-freebsd-sysctl](https://github.com/zombocoder/go-freebsd-sysctl).
 
-> **Status:** milestone 2 of the [plan](FEATURES.md): budgets, rules,
-> plans, explanations, `loader.conf` / `sysctl.conf` export and YAML
-> profiles. Seven setting rules are verified against the FreeBSD 14.5 and
-> 15.1 kernel source ([audit](docs/rule-audit.md)); on other releases
-> they only recommend. The library never applies anything yet: guarded
-> apply of runtime settings follows in milestone 3.
+> **Status:** milestones 1–3 of the [plan](FEATURES.md) are done:
+> budgets, rules, plans, export, YAML profiles, and approved apply of
+> runtime settings with diff, dry run, verification and recovery; boot
+> files staged into a target root; benchmark comparison; HA pair checks.
+> Seven setting rules are verified against the FreeBSD 14.5 and 15.1
+> kernel source ([audit](docs/rule-audit.md)); on other releases they
+> only recommend.
 
 ## Requirements
 
 - Go 1.25 or later. The planner is pure Go and runs anywhere; capturing
   capabilities needs FreeBSD 14.x or 15.x (tested on 15.1-RELEASE-p8).
-- No privileges: capture and planning only read.
+- No privileges for capture, planning, diff, dry run and verify: they
+  only read. `Apply` needs root; `Install` needs write access to the
+  target root.
 
 ## Installation
 
@@ -115,6 +118,36 @@ tuningctl export --plan plan.json --format loader.conf
 Profiles may be JSON or YAML ([example](testdata/workload-api-gateway.yaml));
 `ParseProfile` rejects unknown fields and duplicate keys.
 
+### Applying a plan
+
+Nothing is written without an approval that names the exact plan:
+
+```sh
+tuningctl validate --plan plan.json            # content, rule set, gates
+tuningctl diff --plan plan.json                # what is pending, done or drifted here
+tuningctl apply --plan plan.json --dry-run     # every check, zero writes
+doas tuningctl apply --plan plan.json --approve sha256:<plan digest>
+tuningctl verify --plan plan.json              # exit 1 unless every change holds
+doas tuningctl install --plan plan.json --root /mnt/be --recommended
+```
+
+`Apply` writes only runtime settings, in the order the kernel needs. It
+refuses a plan that was edited (`Digest`), made with another rule set,
+made for another host (`kern.hostuuid`), release or hardware, or whose
+values changed since planning; each write is guarded and read back, a
+failure restores what the call wrote, and the report gives every
+setting's outcome and how to undo it. Loader tunables are only staged by
+`Install` (a drop-in in `/boot/loader.conf.d` and a managed block in
+`/etc/sysctl.conf.local`, written atomically, never through symbolic
+links); nothing restarts the machine. See [docs/security.md](docs/security.md).
+
+`Compare` sets two benchmark results of the same workload side by side
+([example](testdata/benchmark-http.yaml)) and refuses unlike ones;
+`CompareToPlan` reports measured results against the plan's workload
+without changing the plan. `CheckPair` checks the plans of an HA pair:
+each node feasible for the whole cluster load, and a one-node-at-a-time
+rollout.
+
 ## What a plan contains
 
 | Field | Content |
@@ -124,7 +157,9 @@ Profiles may be JSON or YAML ([example](testdata/workload-api-gateway.yaml));
 | `Firewall`, `ProcessLimits` | PF state limit and per-worker `nofile`, always recommendations for their owners |
 | `Assumptions` | every value the planner had to assume, with the reason |
 | `Issues` | errors (plan infeasible), warnings and notes, each tied to a field or rule |
-| `ID`, `TargetFingerprint`, `RuleSetVersion` | identity of the plan, the hardware it is for, and the rules used |
+| `ID`, `Digest`, `RuleSetVersion` | identity of the inputs, of the plan's content (what is approved), and of the rules used |
+| `TargetFingerprint`, `TargetHostID`, `TargetOSRelDate` | the hardware, host and release the plan may be applied to |
+| `Workload`, `Constraints` | the load the node is sized for and the operator limits the gates applied |
 
 ## Command-line tool
 
@@ -132,7 +167,12 @@ Profiles may be JSON or YAML ([example](testdata/workload-api-gateway.yaml));
 tuningctl capture --output caps.json            # this machine's kernel capabilities (read-only)
 tuningctl calculate --profile profile.json --output plan.json   # exit 1 if infeasible
 tuningctl explain --plan plan.json
+tuningctl validate | diff | apply | verify | install --plan plan.json ...
+tuningctl compare --baseline before.json --result after.json [--plan plan.json]
+tuningctl pair --plan node-a.json --peer node-b.json
 ```
+
+Run `tuningctl` without arguments for every flag.
 
 A profile is the JSON form of `Profile`; see
 [testdata/profile-api-gateway.json](testdata/profile-api-gateway.json).
