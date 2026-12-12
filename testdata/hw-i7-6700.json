@@ -1,0 +1,958 @@
+{
+  "schema_version": "1",
+  "collected_at": "2026-12-12T18:53:48.947600512Z",
+  "domains": [
+    {
+      "domain": "system",
+      "collected": true
+    },
+    {
+      "domain": "cpu",
+      "collected": true
+    },
+    {
+      "domain": "memory",
+      "collected": true
+    },
+    {
+      "domain": "pci",
+      "collected": true
+    },
+    {
+      "domain": "network",
+      "collected": true
+    },
+    {
+      "domain": "storage",
+      "collected": true
+    },
+    {
+      "domain": "interrupts",
+      "collected": true
+    },
+    {
+      "domain": "crypto",
+      "collected": true
+    }
+  ],
+  "system": {
+    "kernel_release": "15.1-RELEASE-p8",
+    "kernel_reldate": 1501000,
+    "kernel_ident": "VNETFABRIC-PF1",
+    "userland": {
+      "value": "15.1-RELEASE-p8",
+      "source": "/bin/freebsd-version",
+      "state": "known"
+    },
+    "machine": "amd64",
+    "machine_arch": "amd64",
+    "vm_guest": "none",
+    "virtualization": "physical",
+    "boot_method": {
+      "value": "BIOS",
+      "source": "machdep.bootmethod",
+      "state": "known"
+    }
+  },
+  "cpu": {
+    "model": "Intel(R) Core(TM) i7-6700 CPU @ 3.40GHz",
+    "vendor": {
+      "value": "GenuineIntel",
+      "source": "cpuid",
+      "state": "known"
+    },
+    "logical": 8,
+    "cores": {
+      "value": 4,
+      "source": "kern.smp.cores",
+      "state": "known"
+    },
+    "threads_per_core": {
+      "value": 2,
+      "source": "kern.smp.threads_per_core",
+      "state": "known"
+    },
+    "usable": {
+      "value": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "source": "cpuset_getaffinity(2)",
+      "state": "known"
+    },
+    "numa_domains": 1,
+    "topology": {
+      "level": 1,
+      "cache_level": 3,
+      "cpus": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "children": [
+        {
+          "level": 2,
+          "cache_level": 2,
+          "cpus": [
+            0,
+            1
+          ],
+          "flags": [
+            "THREAD",
+            "SMT"
+          ]
+        },
+        {
+          "level": 2,
+          "cache_level": 2,
+          "cpus": [
+            2,
+            3
+          ],
+          "flags": [
+            "THREAD",
+            "SMT"
+          ]
+        },
+        {
+          "level": 2,
+          "cache_level": 2,
+          "cpus": [
+            4,
+            5
+          ],
+          "flags": [
+            "THREAD",
+            "SMT"
+          ]
+        },
+        {
+          "level": 2,
+          "cache_level": 2,
+          "cpus": [
+            6,
+            7
+          ],
+          "flags": [
+            "THREAD",
+            "SMT"
+          ]
+        }
+      ]
+    },
+    "features": [
+      "adx",
+      "aes",
+      "avx",
+      "avx2",
+      "bmi1",
+      "bmi2",
+      "cx16",
+      "erms",
+      "fma",
+      "osxsave",
+      "pclmulqdq",
+      "popcnt",
+      "rdrand",
+      "rdseed",
+      "sse2",
+      "sse3",
+      "sse41",
+      "sse42",
+      "ssse3"
+    ]
+  },
+  "memory": {
+    "physical": 68432871424,
+    "real": {
+      "value": 68719476736,
+      "source": "hw.realmem",
+      "state": "known"
+    },
+    "page_size": 4096,
+    "available": {
+      "value": 53059940352,
+      "source": "(vm.stats.vm.v_free_count + v_inactive_count) * hw.pagesize",
+      "state": "known"
+    },
+    "domains": [
+      {
+        "domain": 0,
+        "free": {
+          "value": 37428711424,
+          "source": "vm.domain.0.stats.free_count",
+          "state": "known"
+        }
+      }
+    ]
+  },
+  "pci": [
+    {
+      "address": "pci0:0:0:0",
+      "domain": 0,
+      "bus": 0,
+      "slot": 0,
+      "function": 0,
+      "vendor": 32902,
+      "device": 6431,
+      "subvendor": 5940,
+      "subdevice": 4636,
+      "class": 6,
+      "subclass": 0,
+      "progif": 0,
+      "revision": 7,
+      "driver": "hostb",
+      "unit": 0,
+      "numa_domain": {
+        "value": 0,
+        "source": "pci_conf.pd_numa_domain",
+        "state": "known"
+      },
+      "source": "/dev/pci"
+    },
+    {
+      "address": "pci0:0:2:0",
+      "domain": 0,
+      "bus": 0,
+      "slot": 2,
+      "function": 0,
+      "vendor": 32902,
+      "device": 6418,
+      "subvendor": 5940,
+      "subdevice": 4636,
+      "class": 3,
+      "subclass": 0,
+      "progif": 0,
+      "revision": 6,
+      "driver": "vgapci",
+      "unit": 0,
+      "numa_domain": {
+        "value": 0,
+        "source": "pci_conf.pd_numa_domain",
+        "state": "known"
+      },
+      "source": "/dev/pci"
+    },
+    {
+      "address": "pci0:0:20:0",
+      "domain": 0,
+      "bus": 0,
+      "slot": 20,
+      "function": 0,
+      "vendor": 32902,
+      "device": 41263,
+      "subvendor": 5940,
+      "subdevice": 4637,
+      "class": 12,
+      "subclass": 3,
+      "progif": 48,
+      "revision": 49,
+      "driver": "xhci",
+      "unit": 0,
+      "numa_domain": {
+        "value": 0,
+        "source": "pci_conf.pd_numa_domain",
+        "state": "known"
+      },
+      "source": "/dev/pci"
+    },
+    {
+      "address": "pci0:0:20:2",
+      "domain": 0,
+      "bus": 0,
+      "slot": 20,
+      "function": 2,
+      "vendor": 32902,
+      "device": 41265,
+      "subvendor": 5940,
+      "subdevice": 4637,
+      "class": 17,
+      "subclass": 128,
+      "progif": 0,
+      "revision": 49,
+      "driver": "pchtherm",
+      "unit": 0,
+      "numa_domain": {
+        "value": 0,
+        "source": "pci_conf.pd_numa_domain",
+        "state": "known"
+      },
+      "source": "/dev/pci"
+    },
+    {
+      "address": "pci0:0:22:0",
+      "domain": 0,
+      "bus": 0,
+      "slot": 22,
+      "function": 0,
+      "vendor": 32902,
+      "device": 41274,
+      "subvendor": 5940,
+      "subdevice": 4637,
+      "class": 7,
+      "subclass": 128,
+      "progif": 0,
+      "revision": 49,
+      "unit": -1,
+      "numa_domain": {
+        "value": 0,
+        "source": "pci_conf.pd_numa_domain",
+        "state": "known"
+      },
+      "source": "/dev/pci"
+    },
+    {
+      "address": "pci0:0:23:0",
+      "domain": 0,
+      "bus": 0,
+      "slot": 23,
+      "function": 0,
+      "vendor": 32902,
+      "device": 41218,
+      "subvendor": 5940,
+      "subdevice": 4637,
+      "class": 1,
+      "subclass": 6,
+      "progif": 1,
+      "revision": 49,
+      "driver": "ahci",
+      "unit": 0,
+      "numa_domain": {
+        "value": 0,
+        "source": "pci_conf.pd_numa_domain",
+        "state": "known"
+      },
+      "source": "/dev/pci"
+    },
+    {
+      "address": "pci0:0:31:0",
+      "domain": 0,
+      "bus": 0,
+      "slot": 31,
+      "function": 0,
+      "vendor": 32902,
+      "device": 41288,
+      "subvendor": 5940,
+      "subdevice": 4637,
+      "class": 6,
+      "subclass": 1,
+      "progif": 0,
+      "revision": 49,
+      "driver": "isab",
+      "unit": 0,
+      "numa_domain": {
+        "value": 0,
+        "source": "pci_conf.pd_numa_domain",
+        "state": "known"
+      },
+      "source": "/dev/pci"
+    },
+    {
+      "address": "pci0:0:31:2",
+      "domain": 0,
+      "bus": 0,
+      "slot": 31,
+      "function": 2,
+      "vendor": 32902,
+      "device": 41249,
+      "subvendor": 5940,
+      "subdevice": 4637,
+      "class": 5,
+      "subclass": 128,
+      "progif": 0,
+      "revision": 49,
+      "unit": -1,
+      "numa_domain": {
+        "value": 0,
+        "source": "pci_conf.pd_numa_domain",
+        "state": "known"
+      },
+      "source": "/dev/pci"
+    },
+    {
+      "address": "pci0:0:31:4",
+      "domain": 0,
+      "bus": 0,
+      "slot": 31,
+      "function": 4,
+      "vendor": 32902,
+      "device": 41251,
+      "subvendor": 5940,
+      "subdevice": 4637,
+      "class": 12,
+      "subclass": 5,
+      "progif": 0,
+      "revision": 49,
+      "driver": "ichsmb",
+      "unit": 0,
+      "numa_domain": {
+        "value": 0,
+        "source": "pci_conf.pd_numa_domain",
+        "state": "known"
+      },
+      "source": "/dev/pci"
+    },
+    {
+      "address": "pci0:0:31:6",
+      "domain": 0,
+      "bus": 0,
+      "slot": 31,
+      "function": 6,
+      "vendor": 32902,
+      "device": 5559,
+      "subvendor": 5940,
+      "subdevice": 4639,
+      "class": 2,
+      "subclass": 0,
+      "progif": 0,
+      "revision": 49,
+      "driver": "em",
+      "unit": 0,
+      "numa_domain": {
+        "value": 0,
+        "source": "pci_conf.pd_numa_domain",
+        "state": "known"
+      },
+      "source": "/dev/pci"
+    }
+  ],
+  "network": [
+    {
+      "name": "em0",
+      "index": 1,
+      "kind": "device",
+      "driver": "em",
+      "unit": 0,
+      "stable_id": "pci:pci0:0:31:6",
+      "pci_address": "pci0:0:31:6",
+      "parent": "pci0",
+      "paravirtual": {
+        "value": false,
+        "source": "driver em",
+        "state": "known"
+      },
+      "mac": "redacted",
+      "mtu": 1500,
+      "up": true,
+      "running": true,
+      "link": {
+        "value": true,
+        "source": "SIOCGIFMEDIA",
+        "state": "known"
+      },
+      "media": {
+        "value": "1000baseT",
+        "source": "SIOCGIFMEDIA active",
+        "state": "known"
+      },
+      "speed_mbps": {
+        "value": 1000,
+        "source": "SIOCGIFMEDIA active",
+        "state": "known"
+      },
+      "capabilities": {
+        "state": "known",
+        "supported": [
+          "rxcsum",
+          "txcsum",
+          "vlan_mtu",
+          "vlan_hwtagging",
+          "jumbo_mtu",
+          "vlan_hwcsum",
+          "tso4",
+          "tso6",
+          "lro",
+          "wol_ucast",
+          "wol_mcast",
+          "wol_magic",
+          "vlan_hwfilter",
+          "vlan_hwtso",
+          "netmap",
+          "rxcsum_ipv6",
+          "txcsum_ipv6",
+          "hwstats",
+          "mextpg"
+        ],
+        "enabled": [
+          "rxcsum",
+          "txcsum",
+          "vlan_mtu",
+          "vlan_hwtagging",
+          "jumbo_mtu",
+          "vlan_hwcsum",
+          "lro",
+          "wol_magic",
+          "vlan_hwfilter",
+          "vlan_hwtso",
+          "rxcsum_ipv6",
+          "txcsum_ipv6",
+          "hwstats",
+          "mextpg"
+        ]
+      },
+      "queues": {
+        "rx": {
+          "value": 1,
+          "source": "dev.em.0.iflib.rxqN",
+          "state": "known"
+        },
+        "tx": {
+          "value": 1,
+          "source": "dev.em.0.iflib.txqN",
+          "state": "known"
+        },
+        "rx_cpus": [
+          7
+        ],
+        "adapter": "iflib"
+      },
+      "numa_domain": {
+        "value": 0,
+        "source": "single NUMA domain",
+        "state": "known"
+      }
+    },
+    {
+      "name": "lo0",
+      "index": 2,
+      "kind": "loopback",
+      "driver": "lo",
+      "unit": 0,
+      "stable_id": "name:lo0",
+      "paravirtual": {
+        "state": "unavailable"
+      },
+      "mtu": 16384,
+      "up": true,
+      "running": true,
+      "link": {
+        "value": true,
+        "source": "if_data.ifi_link_state",
+        "state": "known"
+      },
+      "media": {
+        "source": "SIOCGIFMEDIA",
+        "state": "unsupported"
+      },
+      "speed_mbps": {
+        "state": "unknown"
+      },
+      "capabilities": {
+        "state": "known",
+        "supported": [
+          "rxcsum",
+          "txcsum",
+          "linkstate",
+          "rxcsum_ipv6",
+          "txcsum_ipv6"
+        ],
+        "enabled": [
+          "rxcsum",
+          "txcsum",
+          "linkstate",
+          "rxcsum_ipv6",
+          "txcsum_ipv6"
+        ]
+      },
+      "queues": {
+        "rx": {
+          "state": "unsupported"
+        },
+        "tx": {
+          "state": "unsupported"
+        }
+      },
+      "numa_domain": {
+        "state": "unavailable"
+      }
+    },
+    {
+      "name": "tapp3alab1",
+      "index": 5,
+      "kind": "virtual",
+      "driver": "tap",
+      "unit": 0,
+      "stable_id": "name:tapp3alab1",
+      "paravirtual": {
+        "state": "unavailable"
+      },
+      "mac": "redacted",
+      "mtu": 1500,
+      "up": true,
+      "running": true,
+      "link": {
+        "value": true,
+        "source": "SIOCGIFMEDIA",
+        "state": "known"
+      },
+      "media": {
+        "value": "1000baseT",
+        "source": "SIOCGIFMEDIA active",
+        "state": "known"
+      },
+      "speed_mbps": {
+        "value": 1000,
+        "source": "SIOCGIFMEDIA active (nominal; not a capacity)",
+        "state": "known"
+      },
+      "capabilities": {
+        "state": "known",
+        "supported": [
+          "rxcsum",
+          "lro",
+          "linkstate",
+          "rxcsum_ipv6",
+          "mextpg"
+        ],
+        "enabled": [
+          "linkstate",
+          "mextpg"
+        ]
+      },
+      "queues": {
+        "rx": {
+          "state": "unsupported"
+        },
+        "tx": {
+          "state": "unsupported"
+        }
+      },
+      "numa_domain": {
+        "state": "unavailable"
+      }
+    },
+    {
+      "name": "tapp3alab2",
+      "index": 6,
+      "kind": "virtual",
+      "driver": "tap",
+      "unit": 1,
+      "stable_id": "name:tapp3alab2",
+      "paravirtual": {
+        "state": "unavailable"
+      },
+      "mac": "redacted",
+      "mtu": 1500,
+      "up": true,
+      "running": true,
+      "link": {
+        "value": true,
+        "source": "SIOCGIFMEDIA",
+        "state": "known"
+      },
+      "media": {
+        "value": "1000baseT",
+        "source": "SIOCGIFMEDIA active",
+        "state": "known"
+      },
+      "speed_mbps": {
+        "value": 1000,
+        "source": "SIOCGIFMEDIA active (nominal; not a capacity)",
+        "state": "known"
+      },
+      "capabilities": {
+        "state": "known",
+        "supported": [
+          "rxcsum",
+          "lro",
+          "linkstate",
+          "rxcsum_ipv6",
+          "mextpg"
+        ],
+        "enabled": [
+          "linkstate",
+          "mextpg"
+        ]
+      },
+      "queues": {
+        "rx": {
+          "state": "unsupported"
+        },
+        "tx": {
+          "state": "unsupported"
+        }
+      },
+      "numa_domain": {
+        "state": "unavailable"
+      }
+    },
+    {
+      "name": "tapp3alab3",
+      "index": 7,
+      "kind": "virtual",
+      "driver": "tap",
+      "unit": 2,
+      "stable_id": "name:tapp3alab3",
+      "paravirtual": {
+        "state": "unavailable"
+      },
+      "mac": "redacted",
+      "mtu": 1500,
+      "up": true,
+      "running": true,
+      "link": {
+        "value": true,
+        "source": "SIOCGIFMEDIA",
+        "state": "known"
+      },
+      "media": {
+        "value": "1000baseT",
+        "source": "SIOCGIFMEDIA active",
+        "state": "known"
+      },
+      "speed_mbps": {
+        "value": 1000,
+        "source": "SIOCGIFMEDIA active (nominal; not a capacity)",
+        "state": "known"
+      },
+      "capabilities": {
+        "state": "known",
+        "supported": [
+          "rxcsum",
+          "lro",
+          "linkstate",
+          "rxcsum_ipv6",
+          "mextpg"
+        ],
+        "enabled": [
+          "linkstate",
+          "mextpg"
+        ]
+      },
+      "queues": {
+        "rx": {
+          "state": "unsupported"
+        },
+        "tx": {
+          "state": "unsupported"
+        }
+      },
+      "numa_domain": {
+        "state": "unavailable"
+      }
+    },
+    {
+      "name": "vlab0",
+      "index": 4,
+      "kind": "bridge",
+      "driver": "bridge",
+      "unit": 0,
+      "stable_id": "name:vlab0",
+      "paravirtual": {
+        "state": "unavailable"
+      },
+      "mac": "redacted",
+      "mtu": 1500,
+      "up": true,
+      "running": true,
+      "link": {
+        "value": true,
+        "source": "if_data.ifi_link_state",
+        "state": "known"
+      },
+      "media": {
+        "source": "SIOCGIFMEDIA",
+        "state": "unsupported"
+      },
+      "speed_mbps": {
+        "state": "unknown"
+      },
+      "capabilities": {
+        "state": "known",
+        "supported": [
+          "vlan_hwtagging"
+        ],
+        "enabled": [
+          "vlan_hwtagging"
+        ]
+      },
+      "queues": {
+        "rx": {
+          "state": "unsupported"
+        },
+        "tx": {
+          "state": "unsupported"
+        }
+      },
+      "numa_domain": {
+        "state": "unavailable"
+      }
+    },
+    {
+      "name": "wg0",
+      "index": 3,
+      "kind": "virtual",
+      "driver": "wg",
+      "unit": 0,
+      "stable_id": "name:wg0",
+      "paravirtual": {
+        "state": "unavailable"
+      },
+      "mtu": 1440,
+      "up": true,
+      "running": true,
+      "link": {
+        "value": true,
+        "source": "if_data.ifi_link_state",
+        "state": "known"
+      },
+      "media": {
+        "source": "SIOCGIFMEDIA",
+        "state": "unsupported"
+      },
+      "speed_mbps": {
+        "state": "unknown"
+      },
+      "capabilities": {
+        "state": "known",
+        "supported": [
+          "linkstate"
+        ],
+        "enabled": [
+          "linkstate"
+        ]
+      },
+      "queues": {
+        "rx": {
+          "state": "unsupported"
+        },
+        "tx": {
+          "state": "unsupported"
+        }
+      },
+      "numa_domain": {
+        "state": "unavailable"
+      }
+    }
+  ],
+  "storage": [
+    {
+      "name": "ada0",
+      "media_size": 480103981056,
+      "sector_size": 512,
+      "stripe_size": 4096,
+      "description": "Micron 5100 MTFDDAK480TBY",
+      "ident": {
+        "source": "omitted; set IncludeSerials",
+        "state": "denied"
+      },
+      "rotation_rate": {
+        "value": 0,
+        "source": "kern.geom.confxml",
+        "state": "known"
+      }
+    },
+    {
+      "name": "ada1",
+      "media_size": 480103981056,
+      "sector_size": 512,
+      "stripe_size": 4096,
+      "description": "SAMSUNG MZ7WD480HCGM-00003",
+      "ident": {
+        "source": "omitted; set IncludeSerials",
+        "state": "denied"
+      },
+      "rotation_rate": {
+        "value": 0,
+        "source": "kern.geom.confxml",
+        "state": "known"
+      }
+    }
+  ],
+  "interrupts": [
+    {
+      "name": "irq1: atkbd0",
+      "irq": {
+        "value": 1,
+        "source": "hw.intrnames",
+        "state": "known"
+      },
+      "devices": "atkbd0",
+      "count": 5,
+      "affinity": {
+        "value": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "source": "cpuset_getaffinity(2)",
+        "state": "known"
+      }
+    },
+    {
+      "name": "irq0: attimer0",
+      "irq": {
+        "value": 0,
+        "source": "hw.intrnames",
+        "state": "known"
+      },
+      "devices": "attimer0",
+      "count": 0,
+      "affinity": {
+        "value": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "source": "cpuset_getaffinity(2)",
+        "state": "known"
+      }
+    },
+    {
+      "name": "irq8: atrtc0",
+      "irq": {
+        "value": 8,
+        "source": "hw.intrnames",
+        "state": "known"
+      },
+      "devices": "atrtc0",
+      "count": 0,
+      "affinity": {
+        "value": [
+          0
+        ],
+        "source": "cpuset_getaffinity(2)",
+        "state": "known"
+      }
+    }
+  ],
+  "crypto": {
+    "instructions": [
+      "aes",
+      "avx2",
+      "pclmulqdq",
+      "rdrand",
+      "rdseed"
+    ],
+    "kernel_drivers": [
+      "aesni"
+    ],
+    "ktls": {
+      "value": true,
+      "source": "kern.ipc.tls.enable",
+      "state": "known"
+    }
+  },
+  "warnings": []
+}

@@ -1,0 +1,30 @@
+{
+  "schema_version": "1",
+  "role": "api-gateway",
+  "workload": {
+    "ingress_mbps": 900,
+    "egress_mbps": 900,
+    "mean_frame_bytes": 800,
+    "mtu": 1500,
+    "clients": 20000,
+    "backends": 10000,
+    "connections_per_second": 2000,
+    "requests_per_second": 15000,
+    "mean_request_bytes": 1024,
+    "mean_response_bytes": 8192,
+    "rtt_ms": 20,
+    "per_flow_mbps": 100,
+    "tls_termination": true,
+    "tls_handshakes_per_second": 1000,
+    "proxy_mode": "http",
+    "ha_mode": "active-passive",
+    "workers": 8,
+    "headroom_basis_points": 3000
+  },
+  "interfaces": [
+    {"name": "em0", "role": "wan"}
+  ],
+  "constraints": {
+    "reserved_memory_bytes": 8589934592
+  }
+}

@@ -1,0 +1,499 @@
+{
+  "id": "sha256:1db6c72f4ad6e2885fd64536bb24a034547fc069d83f402f39933734cf7a840b",
+  "schema_version": "1",
+  "rule_set_version": "2026.12.0",
+  "target_fingerprint": "sha256:668fc591f73471e487aca1f090961e70b2f3e0dbd31544aaf1b873193c3535cb",
+  "role": "api-gateway",
+  "feasible": true,
+  "settings": [
+    {
+      "key": "net.inet.tcp.tcbhashsize",
+      "rule_id": "tcp.tcbhashsize",
+      "status": "satisfied",
+      "reason": "TCP connection hash has at most four connections per bucket",
+      "evidence": "need 16384: next power of two of sockets (high case) / 4; current 524288",
+      "before": {
+        "kind": "int",
+        "int": 524288
+      },
+      "after": {
+        "kind": "int",
+        "int": 524288
+      },
+      "phase": "loader",
+      "risk": "low",
+      "reversibility": "reboot",
+      "reboot_required": false
+    },
+    {
+      "key": "kern.ipc.maxsockbuf",
+      "rule_id": "tcp.sockbuf_max",
+      "status": "satisfied",
+      "reason": "TCP buffer ceilings fit twice the per-flow bandwidth-delay product; autotuning stays on",
+      "evidence": "need 589824: 2 x per-flow BDP 250000 bytes, rounded to a power of two (maxsockbuf adds mbuf overhead); current 8388608",
+      "before": {
+        "kind": "ulong",
+        "uint": 8388608
+      },
+      "after": {
+        "kind": "ulong",
+        "uint": 8388608
+      },
+      "phase": "runtime",
+      "risk": "medium",
+      "reversibility": "reversible",
+      "reboot_required": false
+    },
+    {
+      "key": "kern.ipc.maxsockets",
+      "rule_id": "sockets.maxsockets",
+      "status": "satisfied",
+      "reason": "socket zone limit covers the socket budget",
+      "evidence": "need 44325: sockets (high case): ceil((clients + backends + reserve) x headroom); current 2088405",
+      "before": {
+        "kind": "int",
+        "int": 2088405
+      },
+      "after": {
+        "kind": "int",
+        "int": 2088405
+      },
+      "phase": "runtime",
+      "risk": "low",
+      "reversibility": "reversible",
+      "reboot_required": false
+    },
+    {
+      "key": "kern.ipc.nmbclusters",
+      "rule_id": "mbuf.nmbclusters",
+      "status": "satisfied",
+      "reason": "cluster limit covers socket buffers and NIC rings in the high case",
+      "evidence": "need 144216: (socket buffers + NIC rings, high case) / cluster size; current 4085217",
+      "before": {
+        "kind": "int",
+        "int": 4085217
+      },
+      "after": {
+        "kind": "int",
+        "int": 4085217
+      },
+      "phase": "runtime",
+      "risk": "medium",
+      "reversibility": "reversible",
+      "reboot_required": false
+    },
+    {
+      "key": "kern.ipc.soacceptqueue",
+      "rule_id": "sockets.soacceptqueue",
+      "status": "recommend",
+      "reason": "listen queue ceiling absorbs one second of new connections",
+      "evidence": "need 2600: connections/s x 1 s x headroom; the proxy must also pass a matching backlog to listen(2); current 128",
+      "before": {
+        "kind": "uint",
+        "uint": 128
+      },
+      "after": {
+        "kind": "uint",
+        "uint": 2600
+      },
+      "phase": "runtime",
+      "risk": "low",
+      "reversibility": "reversible",
+      "reboot_required": false
+    },
+    {
+      "key": "kern.maxfiles",
+      "rule_id": "fd.maxfiles",
+      "status": "satisfied",
+      "reason": "system-wide descriptor limit covers every socket plus a system reserve",
+      "evidence": "need 46373: descriptors (high case): sockets + system reserve; current 2088405",
+      "before": {
+        "kind": "int",
+        "int": 2088405
+      },
+      "after": {
+        "kind": "int",
+        "int": 2088405
+      },
+      "phase": "runtime",
+      "risk": "low",
+      "reversibility": "reversible",
+      "reboot_required": false
+    },
+    {
+      "key": "kern.maxfilesperproc",
+      "rule_id": "fd.maxfilesperproc",
+      "status": "satisfied",
+      "reason": "per-process descriptor limit covers the busiest worker, never the aggregate",
+      "evidence": "need 5131: descriptors per worker (high case): ceil(connections / workers x headroom) + worker reserve; current 1879560",
+      "before": {
+        "kind": "int",
+        "int": 1879560
+      },
+      "after": {
+        "kind": "int",
+        "int": 1879560
+      },
+      "phase": "runtime",
+      "risk": "low",
+      "reversibility": "reversible",
+      "reboot_required": false
+    },
+    {
+      "key": "net.inet.tcp.recvbuf_max",
+      "rule_id": "tcp.sockbuf_max",
+      "status": "satisfied",
+      "reason": "TCP buffer ceilings fit twice the per-flow bandwidth-delay product; autotuning stays on",
+      "evidence": "need 524288: 2 x per-flow BDP 250000 bytes, rounded to a power of two (maxsockbuf adds mbuf overhead); current 8388608",
+      "before": {
+        "kind": "int",
+        "int": 8388608
+      },
+      "after": {
+        "kind": "int",
+        "int": 8388608
+      },
+      "phase": "runtime",
+      "risk": "medium",
+      "reversibility": "reversible",
+      "reboot_required": false
+    },
+    {
+      "key": "net.inet.tcp.sendbuf_max",
+      "rule_id": "tcp.sockbuf_max",
+      "status": "satisfied",
+      "reason": "TCP buffer ceilings fit twice the per-flow bandwidth-delay product; autotuning stays on",
+      "evidence": "need 524288: 2 x per-flow BDP 250000 bytes, rounded to a power of two (maxsockbuf adds mbuf overhead); current 8388608",
+      "before": {
+        "kind": "int",
+        "int": 8388608
+      },
+      "after": {
+        "kind": "int",
+        "int": 8388608
+      },
+      "phase": "runtime",
+      "risk": "medium",
+      "reversibility": "reversible",
+      "reboot_required": false
+    }
+  ],
+  "kernel_requirements": [],
+  "interface_changes": [],
+  "firewall": {
+    "state_limit": 507000,
+    "rule_id": "pf.state_limit",
+    "status": "recommend",
+    "reason": "set limit states to cover the state budget (high case); applied by the PF configuration owner"
+  },
+  "process_limits": [
+    {
+      "resource": "nofile",
+      "soft": 5131,
+      "hard": 5131,
+      "rule_id": "fd.maxfilesperproc",
+      "status": "recommend",
+      "reason": "each proxy worker needs this many descriptors; set it in the service's login class or rc script"
+    }
+  ],
+  "budget": {
+    "ingress_pps": {
+      "known": true,
+      "low": 73147,
+      "expected": 137196,
+      "high": 1339286,
+      "unit": "packets/s",
+      "basis": "bits/s / (8 x (frame + 20)); mean frame 800 B"
+    },
+    "egress_pps": {
+      "known": true,
+      "low": 73147,
+      "expected": 137196,
+      "high": 1339286,
+      "unit": "packets/s",
+      "basis": "bits/s / (8 x (frame + 20)); mean frame 800 B"
+    },
+    "processed_pps": {
+      "known": true,
+      "low": 292588,
+      "expected": 548784,
+      "high": 5357144,
+      "unit": "packets/s",
+      "basis": "(ingress + egress) x 2 legs"
+    },
+    "sockets": {
+      "known": true,
+      "low": 34096,
+      "expected": 44325,
+      "high": 44325,
+      "unit": "sockets",
+      "basis": "ceil((clients + backends + reserve) x headroom)"
+    },
+    "time_wait": {
+      "known": true,
+      "low": 120000,
+      "expected": 120000,
+      "high": 240000,
+      "unit": "connections",
+      "basis": "connections/s x 2 x MSL"
+    },
+    "descriptors": {
+      "known": true,
+      "low": 36144,
+      "expected": 46373,
+      "high": 46373,
+      "unit": "descriptors",
+      "basis": "sockets + system reserve"
+    },
+    "descriptors_per_worker": {
+      "known": true,
+      "low": 4006,
+      "expected": 5131,
+      "high": 5131,
+      "unit": "descriptors",
+      "basis": "ceil(connections / workers x headroom) + worker reserve"
+    },
+    "pf_states": {
+      "known": true,
+      "low": 210000,
+      "expected": 273000,
+      "high": 507000,
+      "unit": "states",
+      "basis": "(flows + new connections/s x legs x closing timeout) x headroom; tcp.finwait 45 s, tcp.closed 90 s"
+    },
+    "bdp_per_flow": {
+      "known": true,
+      "low": 250000,
+      "expected": 250000,
+      "high": 250000,
+      "unit": "bytes",
+      "basis": "per-flow bits/s x RTT / 8"
+    },
+    "memory": [
+      {
+        "name": "sockets",
+        "bytes": {
+          "known": true,
+          "low": 79375488,
+          "expected": 103188600,
+          "high": 103188600,
+          "unit": "bytes",
+          "basis": "sockets x (socket + tcp_inpcb item size)"
+        }
+      },
+      {
+        "name": "pf_states",
+        "bytes": {
+          "known": true,
+          "low": 117600000,
+          "expected": 152880000,
+          "high": 283920000,
+          "unit": "bytes",
+          "basis": "states x (pf_states + 2 x pf_state_keys item size)"
+        }
+      },
+      {
+        "name": "socket_buffers",
+        "bytes": {
+          "known": true,
+          "low": 9000000,
+          "expected": 69120000,
+          "high": 276480000,
+          "unit": "bytes",
+          "basis": "low/expected: throughput x RTT x legs; high: connections x min(message, initial buffers)"
+        }
+      },
+      {
+        "name": "nic_rings",
+        "bytes": {
+          "known": true,
+          "low": 4718592,
+          "expected": 4718592,
+          "high": 18874368,
+          "unit": "bytes",
+          "basis": "queues x descriptors x (cluster + mbuf)"
+        }
+      },
+      {
+        "name": "tls",
+        "bytes": {
+          "known": true,
+          "low": 327680000,
+          "expected": 655360000,
+          "high": 1310720000,
+          "unit": "bytes",
+          "basis": "clients x TLS session size"
+        }
+      },
+      {
+        "name": "proxy",
+        "bytes": {
+          "known": true,
+          "low": 122880000,
+          "expected": 491520000,
+          "high": 1966080000,
+          "unit": "bytes",
+          "basis": "connections x proxy heap per connection"
+        }
+      },
+      {
+        "name": "zfs_arc_min",
+        "bytes": {
+          "known": true,
+          "low": 2138527232,
+          "expected": 2138527232,
+          "high": 2138527232,
+          "unit": "bytes",
+          "basis": "kstat.zfs.misc.arcstats.c_min (the ARC does not shrink below it)"
+        }
+      },
+      {
+        "name": "reserve",
+        "bytes": {
+          "known": true,
+          "low": 8589934592,
+          "expected": 8589934592,
+          "high": 8589934592,
+          "unit": "bytes",
+          "basis": "kernel, OS and other services"
+        }
+      }
+    ],
+    "memory_total": {
+      "known": true,
+      "low": 11389715904,
+      "expected": 12205249016,
+      "high": 14687724792,
+      "unit": "bytes",
+      "basis": "sum of memory items"
+    },
+    "physical_memory": 68432871424,
+    "usable_cpus": 8,
+    "pps_per_cpu": {
+      "known": true,
+      "low": 36574,
+      "expected": 68598,
+      "high": 669643,
+      "unit": "packets/s",
+      "basis": "packets/s / usable CPUs"
+    },
+    "requests_per_cpu": {
+      "known": true,
+      "low": 1875,
+      "expected": 2438,
+      "high": 2438,
+      "unit": "requests/s",
+      "basis": "requests/s / usable CPUs"
+    },
+    "handshakes_per_cpu": {
+      "known": true,
+      "low": 125,
+      "expected": 163,
+      "high": 163,
+      "unit": "handshakes/s",
+      "basis": "handshakes/s / usable CPUs"
+    }
+  },
+  "assumptions": [
+    {
+      "id": "fd_system_reserve",
+      "value": "2048",
+      "reason": "descriptors outside the proxy (daemons, logs, management)"
+    },
+    {
+      "id": "fd_worker_reserve",
+      "value": "256",
+      "reason": "listeners, logs and backends' control sockets per worker"
+    },
+    {
+      "id": "proxy_conn_bytes",
+      "value": "4/16/64 KiB",
+      "reason": "proxy heap per connection"
+    },
+    {
+      "id": "ring_descriptors",
+      "value": "1024 expected, 4096 high",
+      "reason": "descriptors per NIC queue; drivers differ"
+    },
+    {
+      "id": "socket_reserve",
+      "value": "4096",
+      "reason": "sockets for the system, listeners and management"
+    },
+    {
+      "id": "tls_session_bytes",
+      "value": "16/32/64 KiB",
+      "reason": "memory per TLS session including record buffers"
+    }
+  ],
+  "issues": [
+    {
+      "severity": "warning",
+      "code": "arc-competes",
+      "path": "kstat.zfs.misc.arcstats.c_max",
+      "message": "the ZFS ARC may grow to 67359129600 bytes and must shrink when the network needs memory; cap it (vfs.zfs.arc.max) to leave room for the high case"
+    },
+    {
+      "severity": "warning",
+      "code": "ephemeral-ports",
+      "path": "net.inet.ip.portrange",
+      "message": "120000 connections in TIME_WAIT exceed the 55535 ephemeral ports towards a single backend address; spread backends or reuse connections"
+    },
+    {
+      "severity": "warning",
+      "code": "no-mgmt-interface",
+      "path": "interfaces",
+      "rule_id": "mgmt.access",
+      "message": "no management interface is assigned; keep a way in before applying changes"
+    },
+    {
+      "severity": "warning",
+      "code": "no-sync-interface",
+      "path": "interfaces",
+      "rule_id": "ha.sizing",
+      "message": "no sync interface: pfsync traffic shares a data interface and is not in the budget"
+    },
+    {
+      "severity": "info",
+      "code": "cpu-needs-benchmark",
+      "path": "budget.pps_per_cpu",
+      "message": "per-CPU demand is reported; whether the CPUs can carry it needs a benchmark on this hardware"
+    },
+    {
+      "severity": "info",
+      "code": "ha-full-load",
+      "path": "workload.ha_mode",
+      "rule_id": "ha.sizing",
+      "message": "active-passive: this node is sized for the whole cluster load; size and tune the peer from its own inventory"
+    },
+    {
+      "severity": "info",
+      "code": "ktls-not-enabled",
+      "path": "kern.ipc.tls.enable",
+      "rule_id": "tls.capability",
+      "message": "kernel TLS is not enabled by this plan; it needs proxy support and a benchmark (drivers: aesni)"
+    },
+    {
+      "severity": "info",
+      "code": "netisr-defaults",
+      "path": "net.isr",
+      "rule_id": "netisr.defaults",
+      "message": "netisr threads and dispatch policy are kept at their defaults; change them only with a measured dispatch bottleneck"
+    },
+    {
+      "severity": "info",
+      "code": "pfsync-defaults",
+      "path": "pfsync",
+      "rule_id": "ha.sizing",
+      "message": "pfsync and CARP settings are kept: bulk updates can demote CARP and pfsync buckets are a loader tunable; change only with measurements"
+    },
+    {
+      "severity": "info",
+      "code": "queues",
+      "path": "hardware.network.em0",
+      "rule_id": "nic.queues",
+      "message": "em0 (em): 1 RX queues for 8 usable CPUs; driver defaults kept (overrides are pre-driver and adapter-specific)"
+    }
+  ],
+  "reboot_required": false
+}

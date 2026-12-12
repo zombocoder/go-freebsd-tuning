@@ -1,0 +1,214 @@
+{
+  "os_release": "15.1-RELEASE-p8",
+  "os_reldate": 1501000,
+  "machine_arch": "amd64",
+  "sysctls": {
+    "kern.ipc.maxsockbuf": {
+      "kind": "ulong",
+      "writable": true,
+      "tunable": false,
+      "value": {
+        "kind": "ulong",
+        "uint": 8388608
+      }
+    },
+    "kern.ipc.maxsockets": {
+      "kind": "int",
+      "writable": true,
+      "tunable": true,
+      "value": {
+        "kind": "int",
+        "int": 2088405
+      }
+    },
+    "kern.ipc.nmbclusters": {
+      "kind": "int",
+      "writable": true,
+      "tunable": true,
+      "value": {
+        "kind": "int",
+        "int": 4085217
+      }
+    },
+    "kern.ipc.soacceptqueue": {
+      "kind": "uint",
+      "writable": true,
+      "tunable": false,
+      "value": {
+        "kind": "uint",
+        "uint": 128
+      }
+    },
+    "kern.ipc.tls.enable": {
+      "kind": "uint8",
+      "writable": true,
+      "tunable": true,
+      "value": {
+        "kind": "uint8",
+        "uint": 1
+      }
+    },
+    "kern.maxfiles": {
+      "kind": "int",
+      "writable": true,
+      "tunable": true,
+      "value": {
+        "kind": "int",
+        "int": 2088405
+      }
+    },
+    "kern.maxfilesperproc": {
+      "kind": "int",
+      "writable": true,
+      "tunable": true,
+      "value": {
+        "kind": "int",
+        "int": 1879560
+      }
+    },
+    "kstat.zfs.misc.arcstats.c_max": {
+      "kind": "uint64",
+      "writable": false,
+      "tunable": false,
+      "value": {
+        "kind": "uint64",
+        "uint": 67359129600
+      }
+    },
+    "kstat.zfs.misc.arcstats.c_min": {
+      "kind": "uint64",
+      "writable": false,
+      "tunable": false,
+      "value": {
+        "kind": "uint64",
+        "uint": 2138527232
+      }
+    },
+    "net.inet.ip.portrange.first": {
+      "kind": "int",
+      "writable": true,
+      "tunable": false,
+      "value": {
+        "kind": "int",
+        "int": 10000
+      }
+    },
+    "net.inet.ip.portrange.last": {
+      "kind": "int",
+      "writable": true,
+      "tunable": false,
+      "value": {
+        "kind": "int",
+        "int": 65535
+      }
+    },
+    "net.inet.tcp.msl": {
+      "kind": "int",
+      "writable": true,
+      "tunable": false,
+      "value": {
+        "kind": "int",
+        "int": 30000
+      }
+    },
+    "net.inet.tcp.recvbuf_auto": {
+      "kind": "int",
+      "writable": true,
+      "tunable": false,
+      "value": {
+        "kind": "int",
+        "int": 1
+      }
+    },
+    "net.inet.tcp.recvbuf_max": {
+      "kind": "int",
+      "writable": true,
+      "tunable": false,
+      "value": {
+        "kind": "int",
+        "int": 8388608
+      }
+    },
+    "net.inet.tcp.recvspace": {
+      "kind": "int",
+      "writable": true,
+      "tunable": false,
+      "value": {
+        "kind": "int",
+        "int": 65536
+      }
+    },
+    "net.inet.tcp.sendbuf_auto": {
+      "kind": "int",
+      "writable": true,
+      "tunable": false,
+      "value": {
+        "kind": "int",
+        "int": 1
+      }
+    },
+    "net.inet.tcp.sendbuf_max": {
+      "kind": "int",
+      "writable": true,
+      "tunable": false,
+      "value": {
+        "kind": "int",
+        "int": 8388608
+      }
+    },
+    "net.inet.tcp.sendspace": {
+      "kind": "int",
+      "writable": true,
+      "tunable": false,
+      "value": {
+        "kind": "int",
+        "int": 32768
+      }
+    },
+    "net.inet.tcp.tcbhashsize": {
+      "kind": "int",
+      "writable": false,
+      "tunable": true,
+      "value": {
+        "kind": "int",
+        "int": 524288
+      }
+    },
+    "net.isr.bindthreads": {
+      "kind": "int",
+      "writable": false,
+      "tunable": true,
+      "value": {
+        "kind": "int",
+        "int": 0
+      }
+    },
+    "net.isr.dispatch": {
+      "kind": "string",
+      "writable": true,
+      "tunable": true,
+      "value": {
+        "kind": "string",
+        "text": "direct"
+      }
+    },
+    "net.isr.maxthreads": {
+      "kind": "int",
+      "writable": false,
+      "tunable": true,
+      "value": {
+        "kind": "int",
+        "int": 1
+      }
+    }
+  },
+  "zone_sizes": {
+    "Files": 80,
+    "mbuf": 256,
+    "mbuf_cluster": 2048,
+    "pf_state_keys": 88,
+    "pf_states": 384,
+    "socket": 1024,
+    "tcp_inpcb": 1304
+  }
+}

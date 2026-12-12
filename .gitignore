@@ -1,0 +1,5 @@
+*.test
+coverage.out
+/examples/*/main
+/tuningctl
+/cmd/tuningctl/tuningctl
