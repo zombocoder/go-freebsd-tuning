@@ -6,6 +6,10 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-12
+
+First release.
+
 ### Added
 
 - Profile model: role, hardware inventory, target capabilities, workload,
@@ -50,3 +54,6 @@ uses [Semantic Versioning](https://semver.org/).
   apply | verify | install | compare | pair`; `calculate` takes
   `--hardware` and `--capabilities` to combine a workload file with
   machine facts.
+
+[Unreleased]: https://github.com/zombocoder/go-freebsd-tuning/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/zombocoder/go-freebsd-tuning/releases/tag/v0.1.0
